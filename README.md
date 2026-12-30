@@ -64,8 +64,11 @@ Designed for minimal memory overhead and snappy responsiveness, AdmiralDB manage
 | `Ctrl+O` / `Ctrl+S` | Open / Save `.sql` file |
 
 
-
 ## License
 
-Add your preferred license here (e.g., MIT License).
+This project is licensed under the GNU General Public License v3.0 — see the [LICENSE](LICENSE) file for details.  
+*(Note: `BASS` audio library is subject to its own licensing terms by Un4seen Developments.)*
+
+
+
 
