@@ -1,4 +1,8 @@
 ## AdmiralDB
+![Lazarus Supported](https://img.shields.io/badge/Lazarus-Supported-blue.svg)
+![FPC Supported](https://img.shields.io/badge/FPC-Supported-yellow.svg)
+![BGRABitmap](https://img.shields.io/badge/Dependency-BGRABitmap-brightgreen.svg)
+
 
 > Lightweight, native cross-engine database manager built with Free Pascal & Lazarus (Win64). Supports SQLite, MySQL, MariaDB, and PostgreSQL with virtual data grids, async queries, SSH tunneling, and prod safety guards.
 
