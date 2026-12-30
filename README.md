@@ -4,7 +4,6 @@
 
 Designed for minimal memory overhead and snappy responsiveness, AdmiralDB manages **SQLite**, **MySQL**, **MariaDB**, and **PostgreSQL** databases through a clean multi-tab workspace without the bloat of browser-based or JVM-based clients.
 
----
 
 ## Features
 
@@ -19,7 +18,6 @@ Designed for minimal memory overhead and snappy responsiveness, AdmiralDB manage
 - **Security & Tunneling** — Integrated OpenSSH local port forwarding configuration, SSL/TLS modes, and Windows Credential Manager integration for storing passwords securely.
 - **Configurable Audio Notifications** — Optional BASS audio feedback for query completion, errors, and production warnings.
 
----
 
 ## Tech Stack
 
@@ -30,27 +28,6 @@ Designed for minimal memory overhead and snappy responsiveness, AdmiralDB manage
 - **Local Workspace Storage:** SQLite (`uWorkspaceStore`)
 
 ---
-
-## Project Structure
-
-```text
-AdmiralDB/
-├── NaviClone.lpr                # Main entry point (rename to AdmiralDB.lpr as needed)
-├── NaviClone.lpi                # Lazarus project configuration
-└── src/
-    ├── core/                    # Config, constants, safety guard, workspace store, credential vault
-    ├── drivers/                 # Engine factory & database driver implementations
-    ├── dialects/                # SQL dialects (SQLite, MySQL/MariaDB, PostgreSQL)
-    ├── libs/                    # Native/third-party library wrappers (e.g. audio)
-    ├── workers/                 # Async TThread workers (query execution, CSV export)
-    └── gui/
-        ├── uMainForm.*          # Main multi-tab workspace form
-        ├── uWin32LightStyle.pas # Custom Win32 light theme helper
-        ├── dialogs/             # Connection properties, options, production confirm dialogs
-        └── frames/              # Object Explorer, Object Info, Query Tab, Virtual Data Grid
-
-```
-
 
 ## Building from Source
 
