@@ -1,0 +1,429 @@
+object DlgOptions: TDlgOptions
+  Left = 400
+  Height = 460
+  Top = 180
+  Width = 560
+  BorderIcons = [biSystemMenu]
+  BorderStyle = bsDialog
+  Caption = 'Pengaturan Aplikasi'
+  ClientHeight = 460
+  ClientWidth = 560
+  Color = 16316149
+  Font.Color = 2630431
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  KeyPreview = True
+  OnCreate = FormCreate
+  OnShow = FormShow
+  Position = poMainFormCenter
+  LCLVersion = '3.6.0.0'
+  object pcOptions: TPageControl
+    Left = 12
+    Height = 388
+    Top = 10
+    Width = 536
+    ActivePage = tsQuery
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    TabIndex = 0
+    TabOrder = 0
+    object tsQuery: TTabSheet
+      Caption = 'Kueri & Grid'
+      ClientHeight = 360
+      ClientWidth = 528
+      object lblPageSize: TLabel
+        Left = 16
+        Height = 16
+        Top = 20
+        Width = 220
+        AutoSize = False
+        Caption = 'Ukuran Halaman Default (baris/halaman):'
+        ParentColor = False
+      end
+      object sePageSize: TSpinEdit
+        Left = 256
+        Height = 24
+        Top = 16
+        Width = 120
+        Increment = 100
+        MaxValue = 100000
+        MinValue = 50
+        TabOrder = 0
+        Value = 1000
+      end
+      object lblMaxBufferRows: TLabel
+        Left = 16
+        Height = 16
+        Top = 56
+        Width = 220
+        AutoSize = False
+        Caption = 'Batas Maksimum Buffer Memori (baris):'
+        ParentColor = False
+      end
+      object seMaxBufferRows: TSpinEdit
+        Left = 256
+        Height = 24
+        Top = 52
+        Width = 120
+        Increment = 10000
+        MaxValue = 5000000
+        MinValue = 1000
+        TabOrder = 1
+        Value = 100000
+      end
+      object lblTimeoutSec: TLabel
+        Left = 16
+        Height = 16
+        Top = 92
+        Width = 220
+        AutoSize = False
+        Caption = 'Batas Waktu Kueri Default (detik):'
+        ParentColor = False
+      end
+      object seTimeoutSec: TSpinEdit
+        Left = 256
+        Height = 24
+        Top = 88
+        Width = 120
+        Increment = 10
+        MaxValue = 3600
+        MinValue = 5
+        TabOrder = 2
+        Value = 60
+      end
+      object lblHistoryLimit: TLabel
+        Left = 16
+        Height = 16
+        Top = 128
+        Width = 220
+        AutoSize = False
+        Caption = 'Batas Simpan Riwayat Kueri (entri):'
+        ParentColor = False
+      end
+      object seHistoryLimit: TSpinEdit
+        Left = 256
+        Height = 24
+        Top = 124
+        Width = 120
+        Increment = 100
+        MaxValue = 50000
+        MinValue = 50
+        TabOrder = 3
+        Value = 1000
+      end
+      object bvlQuerySep: TBevel
+        Left = 16
+        Height = 2
+        Top = 166
+        Width = 496
+        Anchors = [akTop, akLeft, akRight]
+        Shape = bsTopLine
+      end
+      object lblEditorFont: TLabel
+        Left = 16
+        Height = 16
+        Top = 184
+        Width = 220
+        AutoSize = False
+        Caption = 'Font Editor SQL:'
+        ParentColor = False
+      end
+      object edtEditorFont: TEdit
+        Left = 256
+        Height = 24
+        Top = 180
+        Width = 172
+        TabOrder = 4
+        Text = 'Consolas'
+      end
+      object seEditorFontSize: TSpinEdit
+        Left = 436
+        Height = 24
+        Top = 180
+        Width = 76
+        MaxValue = 28
+        MinValue = 8
+        TabOrder = 5
+        Value = 10
+      end
+      object chkAutoUppercaseSql: TCheckBox
+        Left = 16
+        Height = 20
+        Top = 220
+        Width = 340
+        Caption = 'Otomatis huruf besar untuk keyword SQL saat format'
+        Checked = True
+        State = cbChecked
+        TabOrder = 6
+      end
+    end
+    object tsSafety: TTabSheet
+      Caption = 'Keamanan Production'
+      ClientHeight = 360
+      ClientWidth = 528
+      object pnlSafetyHint: TPanel
+        Left = 16
+        Height = 52
+        Top = 16
+        Width = 496
+        Anchors = [akTop, akLeft, akRight]
+        BevelOuter = bvNone
+        ClientHeight = 52
+        ClientWidth = 496
+        Color = 14869246
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 0
+        object lblSafetyHint: TLabel
+          Left = 12
+          Height = 36
+          Top = 8
+          Width = 472
+          Anchors = [akTop, akLeft, akRight, akBottom]
+          AutoSize = False
+          Caption = 'Pengaturan ini hanya diterapkan pada profil koneksi yang ditandai sebagai lingkungan PRODUCTION.'
+          Font.Color = 1842361
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          ParentColor = False
+          ParentFont = False
+          WordWrap = True
+        end
+      end
+      object chkWarnProdNoWhere: TCheckBox
+        Left = 16
+        Height = 20
+        Top = 88
+        Width = 480
+        Caption = 'Tampilkan peringatan saat UPDATE / DELETE tanpa klausa WHERE'
+        Checked = True
+        State = cbChecked
+        TabOrder = 1
+      end
+      object chkRequireDbNameOnDrop: TCheckBox
+        Left = 16
+        Height = 20
+        Top = 120
+        Width = 480
+        Caption = 'Wajib ketik nama database untuk perintah DROP / TRUNCATE / ALTER DROP'
+        Checked = True
+        State = cbChecked
+        TabOrder = 2
+      end
+    end
+    object tsAudio: TTabSheet
+      Caption = 'Audio & Notifikasi'
+      ClientHeight = 360
+      ClientWidth = 528
+      object chkAudioEnabled: TCheckBox
+        Left = 16
+        Height = 20
+        Top = 18
+        Width = 300
+        Caption = 'Aktifkan efek suara aplikasi (BASS Audio)'
+        Checked = True
+        OnChange = chkAudioEnabledChange
+        State = cbChecked
+        TabOrder = 0
+      end
+      object lblVolumeCaption: TLabel
+        Left = 16
+        Height = 16
+        Top = 56
+        Width = 100
+        Caption = 'Volume Efek:'
+        ParentColor = False
+      end
+      object tbAudioVolume: TTrackBar
+        Left = 124
+        Height = 30
+        Top = 48
+        Width = 260
+        Frequency = 10
+        Max = 100
+        Min = 0
+        OnChange = tbAudioVolumeChange
+        Position = 70
+        TabOrder = 1
+      end
+      object lblVolumeValue: TLabel
+        Left = 392
+        Height = 16
+        Top = 56
+        Width = 44
+        AutoSize = False
+        Caption = '70%'
+        Font.Color = 2630431
+        Font.Height = -12
+        Font.Name = 'Segoe UI'
+        Font.Style = [fsBold]
+        ParentColor = False
+        ParentFont = False
+      end
+      object btnTestAudio: TButton
+        Left = 444
+        Height = 26
+        Top = 50
+        Width = 68
+        Caption = 'Uji'
+        OnClick = btnTestAudioClick
+        TabOrder = 2
+      end
+      object grpAudioEvents: TGroupBox
+        Left = 16
+        Height = 152
+        Top = 96
+        Width = 496
+        Anchors = [akTop, akLeft, akRight]
+        Caption = 'Putar Efek Suara Pada Event'
+        ClientHeight = 132
+        ClientWidth = 492
+        TabOrder = 3
+        object chkPlayQueryDone: TCheckBox
+          Left = 14
+          Height = 20
+          Top = 12
+          Width = 360
+          Caption = 'Kueri selesai dieksekusi dengan sukses'
+          Checked = True
+          State = cbChecked
+          TabOrder = 0
+        end
+        object chkPlayQueryError: TCheckBox
+          Left = 14
+          Height = 20
+          Top = 40
+          Width = 360
+          Caption = 'Terjadi kesalahan saat eksekusi kueri'
+          Checked = True
+          State = cbChecked
+          TabOrder = 1
+        end
+        object chkPlayProdWarning: TCheckBox
+          Left = 14
+          Height = 20
+          Top = 68
+          Width = 360
+          Caption = 'Muncul peringatan keamanan Production'
+          Checked = True
+          State = cbChecked
+          TabOrder = 2
+        end
+        object chkPlayUiClick: TCheckBox
+          Left = 14
+          Height = 20
+          Top = 96
+          Width = 360
+          Caption = 'Interaksi klik antarmuka (UI Click)'
+          TabOrder = 3
+        end
+      end
+    end
+    object tsPaths: TTabSheet
+      Caption = 'Path & Sistem'
+      ClientHeight = 360
+      ClientWidth = 528
+      object lblWorkspacePath: TLabel
+        Left = 16
+        Height = 16
+        Top = 18
+        Width = 496
+        AutoSize = False
+        Caption = 'Lokasi Database Workspace (SQLite):'
+        ParentColor = False
+      end
+      object edtWorkspacePath: TEdit
+        Left = 16
+        Height = 24
+        Top = 38
+        Width = 496
+        Anchors = [akTop, akLeft, akRight]
+        Color = 16185078
+        ReadOnly = True
+        TabOrder = 0
+      end
+      object lblAudioDir: TLabel
+        Left = 16
+        Height = 16
+        Top = 78
+        Width = 496
+        AutoSize = False
+        Caption = 'Direktori Aset Audio (WAV):'
+        ParentColor = False
+      end
+      object edtAudioDir: TEdit
+        Left = 16
+        Height = 24
+        Top = 98
+        Width = 496
+        Anchors = [akTop, akLeft, akRight]
+        Color = 16185078
+        ReadOnly = True
+        TabOrder = 1
+      end
+      object lblSshBinPath: TLabel
+        Left = 16
+        Height = 16
+        Top = 138
+        Width = 496
+        AutoSize = False
+        Caption = 'Path Executable OpenSSH (ssh.exe, kosongkan untuk PATH sistem):'
+        ParentColor = False
+      end
+      object edtSshBinPath: TEdit
+        Left = 16
+        Height = 24
+        Top = 158
+        Width = 496
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 2
+        TextHint = 'ssh.exe'
+      end
+    end
+  end
+  object pnlFooter: TPanel
+    Left = 0
+    Height = 52
+    Top = 408
+    Width = 560
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 52
+    ClientWidth = 560
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object btnResetDefaults: TButton
+      Left = 12
+      Height = 30
+      Top = 11
+      Width = 128
+      Caption = 'Reset Default'
+      OnClick = btnResetDefaultsClick
+      TabOrder = 0
+    end
+    object btnSave: TButton
+      Left = 352
+      Height = 30
+      Top = 11
+      Width = 96
+      Anchors = [akTop, akRight]
+      Caption = 'Simpan'
+      Default = True
+      OnClick = btnSaveClick
+      TabOrder = 1
+    end
+    object btnCancel: TButton
+      Left = 456
+      Height = 30
+      Top = 11
+      Width = 92
+      Anchors = [akTop, akRight]
+      Cancel = True
+      Caption = 'Batal'
+      ModalResult = 2
+      TabOrder = 2
+    end
+  end
+end
+

@@ -1,0 +1,238 @@
+object FrameDataGrid: TFrameDataGrid
+  Left = 0
+  Height = 460
+  Top = 0
+  Width = 760
+  ClientHeight = 460
+  ClientWidth = 760
+  Color = 16316149
+  Font.Color = 2630431
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  ParentBackground = False
+  ParentColor = False
+  ParentFont = False
+  TabOrder = 0
+  DesignLeft = 320
+  DesignTop = 180
+  object pnlToolbar: TPanel
+    Left = 0
+    Height = 36
+    Top = 0
+    Width = 760
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 36
+    ClientWidth = 760
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object btnFirst: TButton
+      Left = 6
+      Height = 24
+      Top = 6
+      Width = 28
+      Caption = '|<'
+      Enabled = False
+      Hint = 'Halaman pertama'
+      OnClick = btnFirstClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 0
+    end
+    object btnPrev: TButton
+      Left = 36
+      Height = 24
+      Top = 6
+      Width = 28
+      Caption = '<'
+      Enabled = False
+      Hint = 'Halaman sebelumnya'
+      OnClick = btnPrevClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 1
+    end
+    object lblPageInfo: TLabel
+      Left = 68
+      Height = 16
+      Top = 10
+      Width = 96
+      Alignment = taCenter
+      AutoSize = False
+      Caption = 'Hal 0 / 0'
+      Font.Color = 2630431
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      ParentColor = False
+      ParentFont = False
+    end
+    object btnNext: TButton
+      Left = 168
+      Height = 24
+      Top = 6
+      Width = 28
+      Caption = '>'
+      Enabled = False
+      Hint = 'Halaman berikutnya'
+      OnClick = btnNextClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 2
+    end
+    object btnLast: TButton
+      Left = 198
+      Height = 24
+      Top = 6
+      Width = 28
+      Caption = '>|'
+      Enabled = False
+      Hint = 'Halaman terakhir'
+      OnClick = btnLastClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 3
+    end
+    object edtFilter: TEdit
+      Left = 236
+      Height = 24
+      Top = 6
+      Width = 266
+      Anchors = [akTop, akLeft, akRight]
+      OnKeyDown = edtFilterKeyDown
+      TabOrder = 4
+      TextHint = 'Filter cepat (kondisi WHERE)...'
+    end
+    object btnApplyFilter: TButton
+      Left = 508
+      Height = 24
+      Top = 6
+      Width = 64
+      Anchors = [akTop, akRight]
+      Caption = 'Filter'
+      OnClick = btnApplyFilterClick
+      TabOrder = 5
+    end
+    object btnRefresh: TButton
+      Left = 576
+      Height = 24
+      Top = 6
+      Width = 82
+      Anchors = [akTop, akRight]
+      Caption = 'Muat Ulang'
+      OnClick = btnRefreshClick
+      TabOrder = 6
+    end
+    object btnExportCsv: TButton
+      Left = 662
+      Height = 24
+      Top = 6
+      Width = 92
+      Anchors = [akTop, akRight]
+      Caption = 'Ekspor CSV...'
+      Enabled = False
+      OnClick = btnExportCsvClick
+      TabOrder = 7
+    end
+  end
+  object lvData: TListView
+    Left = 0
+    Height = 398
+    Top = 36
+    Width = 760
+    Align = alClient
+    BorderStyle = bsNone
+    Color = clWhite
+    Font.Color = 2630431
+    Font.Height = -12
+    Font.Name = 'Consolas'
+    GridLines = True
+    HideSelection = False
+    MultiSelect = True
+    OwnerData = True
+    ParentFont = False
+    PopupMenu = pmGrid
+    ReadOnly = True
+    RowSelect = True
+    TabOrder = 1
+    ViewStyle = vsReport
+    OnColumnClick = lvDataColumnClick
+    OnData = lvDataData
+    OnDblClick = lvDataDblClick
+    OnSelectItem = lvDataSelectItem
+  end
+  object pnlStatus: TPanel
+    Left = 0
+    Height = 26
+    Top = 434
+    Width = 760
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 26
+    ClientWidth = 760
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 2
+    object lblRowStatus: TLabel
+      Left = 10
+      Height = 16
+      Top = 5
+      Width = 360
+      AutoSize = False
+      Caption = '0 baris | 0.00 ms'
+      Font.Color = 7760995
+      Font.Height = -11
+      Font.Name = 'Segoe UI'
+      ParentColor = False
+      ParentFont = False
+    end
+    object lblSelectionStatus: TLabel
+      Left = 378
+      Height = 16
+      Top = 5
+      Width = 372
+      Alignment = taRightJustify
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = ''
+      Font.Color = 7760995
+      Font.Height = -11
+      Font.Name = 'Segoe UI'
+      ParentColor = False
+      ParentFont = False
+    end
+  end
+  object pmGrid: TPopupMenu
+    Left = 656
+    Top = 376
+    object miCopyCell: TMenuItem
+      Caption = 'Salin Nilai Baris Pertama'
+      OnClick = miCopyCellClick
+    end
+    object miCopyRow: TMenuItem
+      Caption = 'Salin Baris Terpilih (TSV)'
+      OnClick = miCopyRowClick
+    end
+    object miCopyInsert: TMenuItem
+      Caption = 'Salin Sebagai SQL INSERT'
+      OnClick = miCopyInsertClick
+    end
+    object miSep1: TMenuItem
+      Caption = '-'
+    end
+    object miExportCsv: TMenuItem
+      Caption = 'Ekspor ke CSV...'
+      OnClick = btnExportCsvClick
+    end
+  end
+  object dlgSaveCsv: TSaveDialog
+    DefaultExt = '.csv'
+    Filter = 'CSV Files (*.csv)|*.csv|Semua File (*.*)|*.*'
+    Options = [ofOverwritePrompt, ofEnableSizing, ofViewDetail]
+    Title = 'Ekspor Hasil ke CSV'
+    Left = 708
+    Top = 376
+  end
+end

@@ -1,0 +1,266 @@
+object FrameQueryTab: TFrameQueryTab
+  Left = 0
+  Height = 560
+  Top = 0
+  Width = 860
+  ClientHeight = 560
+  ClientWidth = 860
+  Color = 16316149
+  Font.Color = 2630431
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  ParentBackground = False
+  ParentColor = False
+  ParentFont = False
+  TabOrder = 0
+  DesignLeft = 300
+  DesignTop = 140
+  object pnlToolbar: TPanel
+    Left = 0
+    Height = 38
+    Top = 0
+    Width = 860
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 38
+    ClientWidth = 860
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object btnRun: TButton
+      Left = 6
+      Height = 26
+      Top = 6
+      Width = 88
+      Caption = 'Jalankan (F9)'
+      Hint = 'Jalankan kueri terpilih atau seluruh editor (F9 / Ctrl+Enter)'
+      OnClick = btnRunClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 0
+    end
+    object btnRunScript: TButton
+      Left = 98
+      Height = 26
+      Top = 6
+      Width = 68
+      Caption = 'Skrip'
+      Hint = 'Jalankan multi-statement SQL secara berurutan (Ctrl+Shift+F9)'
+      OnClick = btnRunScriptClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 1
+    end
+    object btnCancel: TButton
+      Left = 170
+      Height = 26
+      Top = 6
+      Width = 58
+      Caption = 'Batal'
+      Enabled = False
+      Hint = 'Batalkan kueri yang sedang berjalan (Esc)'
+      OnClick = btnCancelClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 2
+    end
+    object btnExplain: TButton
+      Left = 236
+      Height = 26
+      Top = 6
+      Width = 64
+      Caption = 'Explain'
+      Hint = 'Tampilkan rencana eksekusi (EXPLAIN)'
+      OnClick = btnExplainClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 3
+    end
+    object btnFormat: TButton
+      Left = 304
+      Height = 26
+      Top = 6
+      Width = 62
+      Caption = 'Format'
+      Hint = 'Rapikan format SQL'
+      OnClick = btnFormatClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 4
+    end
+    object btnBeginTx: TButton
+      Left = 376
+      Height = 26
+      Top = 6
+      Width = 58
+      Caption = 'BEGIN'
+      Hint = 'Mulai transaksi manual'
+      OnClick = btnBeginTxClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 5
+    end
+    object btnCommitTx: TButton
+      Left = 438
+      Height = 26
+      Top = 6
+      Width = 66
+      Caption = 'COMMIT'
+      Enabled = False
+      Hint = 'Simpan perubahan transaksi aktif'
+      OnClick = btnCommitTxClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 6
+    end
+    object btnRollbackTx: TButton
+      Left = 508
+      Height = 26
+      Top = 6
+      Width = 76
+      Caption = 'ROLLBACK'
+      Enabled = False
+      Hint = 'Batalkan perubahan transaksi aktif'
+      OnClick = btnRollbackTxClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 7
+    end
+    object btnOpenSql: TButton
+      Left = 594
+      Height = 26
+      Top = 6
+      Width = 56
+      Caption = 'Buka'
+      Hint = 'Buka file skrip SQL (.sql)'
+      OnClick = btnOpenSqlClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 8
+    end
+    object btnSaveSql: TButton
+      Left = 654
+      Height = 26
+      Top = 6
+      Width = 62
+      Caption = 'Simpan'
+      Hint = 'Simpan skrip SQL ke file (.sql)'
+      OnClick = btnSaveSqlClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 9
+    end
+    object lblExecState: TLabel
+      Left = 724
+      Height = 16
+      Top = 11
+      Width = 128
+      Alignment = taRightJustify
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = 'Siap'
+      Font.Color = 7760995
+      Font.Height = -11
+      Font.Name = 'Segoe UI'
+      ParentColor = False
+      ParentFont = False
+    end
+  end
+  object pnlEditor: TPanel
+    Left = 0
+    Height = 220
+    Top = 38
+    Width = 860
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 220
+    ClientWidth = 860
+    Color = clWhite
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object memSql: TMemo
+      Left = 0
+      Height = 220
+      Top = 0
+      Width = 860
+      Align = alClient
+      BorderStyle = bsNone
+      Color = clWhite
+      Font.Color = 2630431
+      Font.Height = -13
+      Font.Name = 'Consolas'
+      OnKeyDown = memSqlKeyDown
+      ParentFont = False
+      ScrollBars = ssAutoBoth
+      TabOrder = 0
+      WantTabs = True
+      WordWrap = False
+    end
+  end
+  object splEditor: TSplitter
+    Cursor = crVSplit
+    Left = 0
+    Height = 5
+    Top = 258
+    Width = 860
+    Align = alTop
+    Color = 14932692
+    ParentColor = False
+    ResizeAnchor = akTop
+  end
+  object pcResult: TPageControl
+    Left = 0
+    Height = 297
+    Top = 263
+    Width = 860
+    ActivePage = tsGrid
+    Align = alClient
+    TabIndex = 0
+    TabOrder = 3
+    object tsGrid: TTabSheet
+      Caption = 'Hasil Data'
+      ClientHeight = 269
+      ClientWidth = 852
+    end
+    object tsMessages: TTabSheet
+      Caption = 'Pesan & Log'
+      ClientHeight = 269
+      ClientWidth = 852
+      object memMessages: TMemo
+        Left = 0
+        Height = 269
+        Top = 0
+        Width = 852
+        Align = alClient
+        BorderStyle = bsNone
+        Color = clWhite
+        Font.Color = 2630431
+        Font.Height = -12
+        Font.Name = 'Consolas'
+        ParentFont = False
+        ReadOnly = True
+        ScrollBars = ssAutoBoth
+        TabOrder = 0
+        WordWrap = False
+      end
+    end
+  end
+  object dlgOpenSql: TOpenDialog
+    DefaultExt = '.sql'
+    Filter = 'SQL Script (*.sql)|*.sql|Semua File (*.*)|*.*'
+    Title = 'Buka File SQL'
+    Left = 756
+    Top = 496
+  end
+  object dlgSaveSql: TSaveDialog
+    DefaultExt = '.sql'
+    Filter = 'SQL Script (*.sql)|*.sql|Semua File (*.*)|*.*'
+    Options = [ofOverwritePrompt, ofEnableSizing, ofViewDetail]
+    Title = 'Simpan File SQL'
+    Left = 808
+    Top = 496
+  end
+end
+

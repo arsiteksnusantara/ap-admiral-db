@@ -1,0 +1,174 @@
+object DlgProdConfirm: TDlgProdConfirm
+  Left = 420
+  Height = 390
+  Top = 220
+  Width = 540
+  BorderIcons = [biSystemMenu]
+  BorderStyle = bsDialog
+  Caption = 'Konfirmasi Keamanan Production'
+  ClientHeight = 390
+  ClientWidth = 540
+  Color = 16316149
+  Font.Color = 2630431
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  KeyPreview = True
+  OnCreate = FormCreate
+  OnShow = FormShow
+  Position = poMainFormCenter
+  LCLVersion = '3.6.0.0'
+  object pnlHeader: TPanel
+    Left = 0
+    Height = 68
+    Top = 0
+    Width = 540
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 68
+    ClientWidth = 540
+    Color = 14869246
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object lblTitle: TLabel
+      Left = 16
+      Height = 20
+      Top = 12
+      Width = 508
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = 'PERINGATAN: Operasi Berisiko pada Koneksi PRODUCTION'
+      Font.Color = 1842361
+      Font.Height = -14
+      Font.Name = 'Segoe UI'
+      Font.Style = [fsBold]
+      ParentColor = False
+      ParentFont = False
+    end
+    object lblReason: TLabel
+      Left = 16
+      Height = 20
+      Top = 38
+      Width = 508
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = 'Perintah SQL destruktif terdeteksi. Pastikan target sudah benar.'
+      Font.Color = 1842361
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      ParentColor = False
+      ParentFont = False
+    end
+  end
+  object pnlBody: TPanel
+    Left = 0
+    Height = 270
+    Top = 68
+    Width = 540
+    Align = alClient
+    BevelOuter = bvNone
+    ClientHeight = 270
+    ClientWidth = 540
+    Color = 16316149
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object lblProfileInfo: TLabel
+      Left = 16
+      Height = 16
+      Top = 12
+      Width = 508
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = 'Koneksi: - | Database: -'
+      Font.Color = 7760995
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      Font.Style = [fsBold]
+      ParentColor = False
+      ParentFont = False
+    end
+    object lblSqlCaption: TLabel
+      Left = 16
+      Height = 16
+      Top = 36
+      Width = 140
+      Caption = 'Pratinjau Perintah SQL:'
+      ParentColor = False
+    end
+    object memSqlPreview: TMemo
+      Left = 16
+      Height = 140
+      Top = 56
+      Width = 508
+      Anchors = [akTop, akLeft, akRight, akBottom]
+      Color = clWhite
+      Font.Color = 2630431
+      Font.Height = -13
+      Font.Name = 'Consolas'
+      ParentFont = False
+      ReadOnly = True
+      ScrollBars = ssAutoBoth
+      TabOrder = 0
+      WordWrap = False
+    end
+    object lblConfirmPrompt: TLabel
+      Left = 16
+      Height = 16
+      Top = 206
+      Width = 508
+      Anchors = [akLeft, akRight, akBottom]
+      AutoSize = False
+      Caption = 'Ketik nama database tujuan untuk mengaktifkan tombol Eksekusi:'
+      ParentColor = False
+    end
+    object edtConfirmDb: TEdit
+      Left = 16
+      Height = 26
+      Top = 228
+      Width = 508
+      Anchors = [akLeft, akRight, akBottom]
+      OnChange = edtConfirmDbChange
+      TabOrder = 1
+      TextHint = 'Ketik nama database...'
+    end
+  end
+  object pnlFooter: TPanel
+    Left = 0
+    Height = 52
+    Top = 338
+    Width = 540
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 52
+    ClientWidth = 540
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 2
+    object btnExecute: TButton
+      Left = 308
+      Height = 30
+      Top = 11
+      Width = 116
+      Anchors = [akTop, akRight]
+      Caption = 'Tetap Eksekusi'
+      Default = True
+      Enabled = False
+      ModalResult = 1
+      TabOrder = 0
+    end
+    object btnCancel: TButton
+      Left = 432
+      Height = 30
+      Top = 11
+      Width = 92
+      Anchors = [akTop, akRight]
+      Cancel = True
+      Caption = 'Batal'
+      ModalResult = 2
+      TabOrder = 1
+    end
+  end
+end
+

@@ -1,0 +1,229 @@
+object FrameObjInfo: TFrameObjInfo
+  Left = 0
+  Height = 520
+  Top = 0
+  Width = 300
+  ClientHeight = 520
+  ClientWidth = 300
+  Color = 16316149
+  Font.Color = 2630431
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  ParentBackground = False
+  ParentColor = False
+  ParentFont = False
+  TabOrder = 0
+  DesignLeft = 400
+  DesignTop = 180
+  object pnlHeader: TPanel
+    Left = 0
+    Height = 52
+    Top = 0
+    Width = 300
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 52
+    ClientWidth = 300
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object lblObjName: TLabel
+      Left = 10
+      Height = 18
+      Top = 7
+      Width = 248
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = 'Informasi Objek'
+      Font.Color = 2630431
+      Font.Height = -13
+      Font.Name = 'Segoe UI'
+      Font.Style = [fsBold]
+      ParentColor = False
+      ParentFont = False
+    end
+    object lblObjSubtitle: TLabel
+      Left = 10
+      Height = 16
+      Top = 27
+      Width = 248
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = 'Pilih tabel atau view pada Object Explorer'
+      Font.Color = 7760995
+      Font.Height = -11
+      Font.Name = 'Segoe UI'
+      ParentColor = False
+      ParentFont = False
+    end
+    object btnRefreshInfo: TButton
+      Left = 264
+      Height = 24
+      Top = 13
+      Width = 28
+      Anchors = [akTop, akRight]
+      Caption = '↻'
+      Hint = 'Muat ulang metadata objek'
+      OnClick = btnRefreshInfoClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 0
+    end
+  end
+  object pcObjInfo: TPageControl
+    Left = 0
+    Height = 468
+    Top = 52
+    Width = 300
+    ActivePage = tsSummary
+    Align = alClient
+    TabIndex = 0
+    TabOrder = 1
+    object tsSummary: TTabSheet
+      Caption = 'Ringkasan'
+      ClientHeight = 440
+      ClientWidth = 292
+      object lvSummary: TListView
+        Left = 0
+        Height = 440
+        Top = 0
+        Width = 292
+        Align = alClient
+        BorderStyle = bsNone
+        Columns = <
+          item
+            Caption = 'Properti'
+            Width = 108
+          end
+          item
+            AutoSize = True
+            Caption = 'Nilai'
+            Width = 180
+          end>
+        GridLines = True
+        ReadOnly = True
+        RowSelect = True
+        TabOrder = 0
+        ViewStyle = vsReport
+      end
+    end
+    object tsColumns: TTabSheet
+      Caption = 'Kolom'
+      ClientHeight = 440
+      ClientWidth = 292
+      object lvColumns: TListView
+        Left = 0
+        Height = 440
+        Top = 0
+        Width = 292
+        Align = alClient
+        BorderStyle = bsNone
+        Columns = <
+          item
+            Caption = 'Kolom'
+            Width = 105
+          end
+          item
+            Caption = 'Tipe'
+            Width = 90
+          end
+          item
+            Caption = 'Null'
+            Width = 38
+          end
+          item
+            Caption = 'Key'
+            Width = 36
+          end
+          item
+            Caption = 'Default'
+            Width = 90
+          end>
+        GridLines = True
+        ReadOnly = True
+        RowSelect = True
+        TabOrder = 0
+        ViewStyle = vsReport
+      end
+    end
+    object tsIndexes: TTabSheet
+      Caption = 'Indeks & FK'
+      ClientHeight = 440
+      ClientWidth = 292
+      object lvIndexes: TListView
+        Left = 0
+        Height = 440
+        Top = 0
+        Width = 292
+        Align = alClient
+        BorderStyle = bsNone
+        Columns = <
+          item
+            Caption = 'Nama'
+            Width = 110
+          end
+          item
+            Caption = 'Jenis'
+            Width = 66
+          end
+          item
+            AutoSize = True
+            Caption = 'Detail'
+            Width = 112
+          end>
+        GridLines = True
+        ReadOnly = True
+        RowSelect = True
+        TabOrder = 0
+        ViewStyle = vsReport
+      end
+    end
+    object tsDdl: TTabSheet
+      Caption = 'DDL'
+      ClientHeight = 440
+      ClientWidth = 292
+      object pnlDdlBar: TPanel
+        Left = 0
+        Height = 32
+        Top = 0
+        Width = 292
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 32
+        ClientWidth = 292
+        Color = 16448250
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 0
+        object btnCopyDdl: TButton
+          Left = 6
+          Height = 24
+          Top = 4
+          Width = 86
+          Caption = 'Salin DDL'
+          OnClick = btnCopyDdlClick
+          TabOrder = 0
+        end
+      end
+      object memDdl: TMemo
+        Left = 0
+        Height = 408
+        Top = 32
+        Width = 292
+        Align = alClient
+        BorderStyle = bsNone
+        Color = clWhite
+        Font.Color = 2630431
+        Font.Height = -12
+        Font.Name = 'Consolas'
+        ParentFont = False
+        ReadOnly = True
+        ScrollBars = ssAutoBoth
+        TabOrder = 1
+        WordWrap = False
+      end
+    end
+  end
+end
+

@@ -1,0 +1,583 @@
+object DlgConnProps: TDlgConnProps
+  Left = 380
+  Height = 510
+  Top = 160
+  Width = 560
+  BorderIcons = [biSystemMenu]
+  BorderStyle = bsDialog
+  Caption = 'Properti Koneksi Database'
+  ClientHeight = 510
+  ClientWidth = 560
+  Color = 16316149
+  Font.Color = 2630431
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  KeyPreview = True
+  Position = poMainFormCenter
+  LCLVersion = '4.8.0.0'
+  OnCreate = FormCreate
+  OnShow = FormShow
+  object pcConnProps: TPageControl
+    Left = 12
+    Height = 438
+    Top = 10
+    Width = 536
+    ActivePage = tsGeneral
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    TabIndex = 0
+    TabOrder = 0
+    object tsGeneral: TTabSheet
+      Caption = 'Umum'
+      ClientHeight = 410
+      ClientWidth = 528
+      object lblConnName: TLabel
+        Left = 16
+        Height = 16
+        Top = 20
+        Width = 116
+        AutoSize = False
+        Caption = 'Nama Koneksi:'
+        ParentColor = False
+      end
+      object edtConnName: TEdit
+        Left = 140
+        Height = 24
+        Top = 16
+        Width = 372
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 0
+        TextHint = 'mis. Production PostgreSQL'
+      end
+      object lblEngine: TLabel
+        Left = 16
+        Height = 16
+        Top = 54
+        Width = 116
+        AutoSize = False
+        Caption = 'DBMS Engine:'
+        ParentColor = False
+      end
+      object cmbEngine: TComboBox
+        Left = 140
+        Height = 24
+        Top = 50
+        Width = 180
+        ItemHeight = 16
+        ItemIndex = 0
+        Items.Strings = (
+          'SQLite'
+          'MySQL'
+          'MariaDB'
+          'PostgreSQL'
+        )
+        Style = csDropDownList
+        TabOrder = 1
+        Text = 'SQLite'
+        OnChange = cmbEngineChange
+      end
+      object lblEnvType: TLabel
+        Left = 332
+        Height = 16
+        Top = 54
+        Width = 74
+        AutoSize = False
+        Caption = 'Lingkungan:'
+        ParentColor = False
+      end
+      object cmbEnvType: TComboBox
+        Left = 412
+        Height = 24
+        Top = 50
+        Width = 100
+        Anchors = [akTop, akRight]
+        ItemHeight = 16
+        ItemIndex = 0
+        Items.Strings = (
+          'Dev'
+          'Staging'
+          'Production'
+        )
+        Style = csDropDownList
+        TabOrder = 2
+        Text = 'Dev'
+        OnChange = cmbEnvTypeChange
+      end
+      object lblHost: TLabel
+        Left = 16
+        Height = 16
+        Top = 88
+        Width = 116
+        AutoSize = False
+        Caption = 'Host / Path File:'
+        ParentColor = False
+      end
+      object edtHost: TEdit
+        Left = 140
+        Height = 24
+        Top = 84
+        Width = 288
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 3
+        TextHint = '127.0.0.1 atau path file .db'
+      end
+      object btnBrowseFile: TButton
+        Left = 434
+        Height = 24
+        Top = 84
+        Width = 78
+        Anchors = [akTop, akRight]
+        Caption = 'Pilih File...'
+        TabOrder = 4
+        OnClick = btnBrowseFileClick
+      end
+      object lblPort: TLabel
+        Left = 16
+        Height = 16
+        Top = 122
+        Width = 116
+        AutoSize = False
+        Caption = 'Port:'
+        ParentColor = False
+      end
+      object sePort: TSpinEdit
+        Left = 140
+        Height = 24
+        Top = 118
+        Width = 100
+        MaxValue = 65535
+        TabOrder = 5
+        Value = 3306
+      end
+      object lblDatabase: TLabel
+        Left = 256
+        Height = 16
+        Top = 122
+        Width = 64
+        AutoSize = False
+        Caption = 'Database:'
+        ParentColor = False
+      end
+      object edtDatabase: TEdit
+        Left = 324
+        Height = 24
+        Top = 118
+        Width = 188
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 6
+        TextHint = 'nama_database'
+      end
+      object lblSchema: TLabel
+        Left = 16
+        Height = 16
+        Top = 156
+        Width = 116
+        AutoSize = False
+        Caption = 'Schema Default:'
+        ParentColor = False
+      end
+      object edtSchema: TEdit
+        Left = 140
+        Height = 24
+        Top = 152
+        Width = 372
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 7
+        TextHint = 'public (khusus PostgreSQL)'
+      end
+      object lblUsername: TLabel
+        Left = 16
+        Height = 16
+        Top = 190
+        Width = 116
+        AutoSize = False
+        Caption = 'Username:'
+        ParentColor = False
+      end
+      object edtUsername: TEdit
+        Left = 140
+        Height = 24
+        Top = 186
+        Width = 372
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 8
+      end
+      object lblPassword: TLabel
+        Left = 16
+        Height = 16
+        Top = 224
+        Width = 116
+        AutoSize = False
+        Caption = 'Password:'
+        ParentColor = False
+      end
+      object edtPassword: TEdit
+        Left = 140
+        Height = 24
+        Top = 220
+        Width = 372
+        Anchors = [akTop, akLeft, akRight]
+        EchoMode = emPassword
+        PasswordChar = '*'
+        TabOrder = 9
+      end
+      object chkSavePassword: TCheckBox
+        Left = 140
+        Height = 20
+        Top = 250
+        Width = 372
+        Anchors = [akTop, akLeft, akRight]
+        Caption = 'Simpan password di Windows Credential Manager'
+        Checked = True
+        State = cbChecked
+        TabOrder = 10
+      end
+      object lblNotes: TLabel
+        Left = 16
+        Height = 16
+        Top = 282
+        Width = 116
+        AutoSize = False
+        Caption = 'Catatan:'
+        ParentColor = False
+      end
+      object memNotes: TMemo
+        Left = 140
+        Height = 112
+        Top = 282
+        Width = 372
+        Anchors = [akTop, akLeft, akRight, akBottom]
+        ScrollBars = ssAutoVertical
+        TabOrder = 11
+      end
+    end
+    object tsSsh: TTabSheet
+      Caption = 'SSH Tunnel'
+      ClientHeight = 410
+      ClientWidth = 528
+      object chkSshEnabled: TCheckBox
+        Left = 16
+        Height = 20
+        Top = 18
+        Width = 496
+        Caption = 'Aktifkan SSH Tunnel (OpenSSH Local Port Forwarding)'
+        TabOrder = 0
+        OnChange = chkSshEnabledChange
+      end
+      object lblSshHost: TLabel
+        Left = 16
+        Height = 16
+        Top = 56
+        Width = 116
+        AutoSize = False
+        Caption = 'SSH Host:'
+        ParentColor = False
+      end
+      object edtSshHost: TEdit
+        Left = 140
+        Height = 24
+        Top = 52
+        Width = 246
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 1
+        TextHint = 'bastion.example.com'
+      end
+      object lblSshPort: TLabel
+        Left = 398
+        Height = 16
+        Top = 56
+        Width = 32
+        AutoSize = False
+        Caption = 'Port:'
+        ParentColor = False
+      end
+      object seSshPort: TSpinEdit
+        Left = 434
+        Height = 24
+        Top = 52
+        Width = 78
+        Anchors = [akTop, akRight]
+        MaxValue = 65535
+        MinValue = 1
+        TabOrder = 2
+        Value = 22
+      end
+      object lblSshUser: TLabel
+        Left = 16
+        Height = 16
+        Top = 92
+        Width = 116
+        AutoSize = False
+        Caption = 'SSH Username:'
+        ParentColor = False
+      end
+      object edtSshUser: TEdit
+        Left = 140
+        Height = 24
+        Top = 88
+        Width = 372
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 3
+      end
+      object lblSshKeyPath: TLabel
+        Left = 16
+        Height = 16
+        Top = 128
+        Width = 116
+        AutoSize = False
+        Caption = 'Private Key:'
+        ParentColor = False
+      end
+      object edtSshKeyPath: TEdit
+        Left = 140
+        Height = 24
+        Top = 124
+        Width = 288
+        Anchors = [akTop, akLeft, akRight]
+        TabOrder = 4
+        TextHint = '~/.ssh/id_ed25519 atau file .pem'
+      end
+      object btnBrowseSshKey: TButton
+        Left = 434
+        Height = 24
+        Top = 124
+        Width = 78
+        Anchors = [akTop, akRight]
+        Caption = 'Pilih...'
+        TabOrder = 5
+        OnClick = btnBrowseSshKeyClick
+      end
+      object lblSshLocalPort: TLabel
+        Left = 16
+        Height = 16
+        Top = 164
+        Width = 116
+        AutoSize = False
+        Caption = 'Local Bind Port:'
+        ParentColor = False
+      end
+      object seSshLocalPort: TSpinEdit
+        Left = 140
+        Height = 24
+        Top = 160
+        Width = 100
+        MaxValue = 65535
+        TabOrder = 6
+      end
+      object lblSshLocalPortHint: TLabel
+        Left = 250
+        Height = 16
+        Top = 164
+        Width = 262
+        AutoSize = False
+        Caption = '(0 = pilih port lokal acak secara otomatis)'
+        Font.Color = 7760995
+        Font.Height = -12
+        Font.Name = 'Segoe UI'
+        ParentColor = False
+        ParentFont = False
+      end
+      object chkSshUsePass: TCheckBox
+        Left = 140
+        Height = 20
+        Top = 198
+        Width = 372
+        Caption = 'Simpan SSH Password / Passphrase di Credential Manager'
+        TabOrder = 7
+        OnChange = chkSshUsePassChange
+      end
+      object lblSshPass: TLabel
+        Left = 16
+        Height = 16
+        Top = 230
+        Width = 116
+        AutoSize = False
+        Caption = 'SSH Password:'
+        ParentColor = False
+      end
+      object edtSshPass: TEdit
+        Left = 140
+        Height = 24
+        Top = 226
+        Width = 372
+        Anchors = [akTop, akLeft, akRight]
+        EchoMode = emPassword
+        PasswordChar = '*'
+        TabOrder = 8
+      end
+    end
+    object tsSslAdvanced: TTabSheet
+      Caption = 'SSL & Lanjutan'
+      ClientHeight = 410
+      ClientWidth = 528
+      object chkUseSsl: TCheckBox
+        Left = 16
+        Height = 20
+        Top = 18
+        Width = 496
+        Caption = 'Aktifkan Koneksi Terenkripsi (SSL/TLS)'
+        TabOrder = 0
+        OnChange = chkUseSslChange
+      end
+      object lblSslMode: TLabel
+        Left = 16
+        Height = 16
+        Top = 54
+        Width = 116
+        AutoSize = False
+        Caption = 'Mode SSL:'
+        ParentColor = False
+      end
+      object cmbSslMode: TComboBox
+        Left = 140
+        Height = 24
+        Top = 50
+        Width = 180
+        ItemHeight = 16
+        ItemIndex = 2
+        Items.Strings = (
+          'disable'
+          'allow'
+          'prefer'
+          'require'
+          'verify-ca'
+          'verify-full'
+        )
+        Style = csDropDownList
+        TabOrder = 1
+        Text = 'prefer'
+      end
+      object bvlAdvSep: TBevel
+        Left = 16
+        Height = 2
+        Top = 92
+        Width = 496
+        Anchors = [akTop, akLeft, akRight]
+        Shape = bsTopLine
+      end
+      object lblTimeout: TLabel
+        Left = 16
+        Height = 16
+        Top = 112
+        Width = 116
+        AutoSize = False
+        Caption = 'Timeout (detik):'
+        ParentColor = False
+      end
+      object seTimeoutSec: TSpinEdit
+        Left = 140
+        Height = 24
+        Top = 108
+        Width = 100
+        Increment = 10
+        MaxValue = 3600
+        MinValue = 5
+        TabOrder = 2
+        Value = 60
+      end
+      object lblTabColor: TLabel
+        Left = 16
+        Height = 16
+        Top = 152
+        Width = 116
+        AutoSize = False
+        Caption = 'Warna Indikator Tab:'
+        ParentColor = False
+      end
+      object btnTabColor: TColorButton
+        Left = 140
+        Height = 26
+        Top = 146
+        Width = 100
+        BorderWidth = 2
+        ButtonColorSize = 16
+        ButtonColor = 3968568
+        ColorDialog = dlgColor
+      end
+    end
+  end
+  object pnlFooter: TPanel
+    Left = 0
+    Height = 52
+    Top = 458
+    Width = 560
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 52
+    ClientWidth = 560
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object btnTestConn: TButton
+      Left = 12
+      Height = 30
+      Top = 11
+      Width = 118
+      Caption = 'Uji Koneksi'
+      TabOrder = 0
+      OnClick = btnTestConnClick
+    end
+    object lblTestStatus: TLabel
+      Left = 138
+      Height = 16
+      Top = 18
+      Width = 206
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Font.Color = 7760995
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      ParentColor = False
+      ParentFont = False
+    end
+    object btnSave: TButton
+      Left = 352
+      Height = 30
+      Top = 11
+      Width = 96
+      Anchors = [akTop, akRight]
+      Caption = 'Simpan'
+      Default = True
+      TabOrder = 1
+      OnClick = btnSaveClick
+    end
+    object btnCancel: TButton
+      Left = 456
+      Height = 30
+      Top = 11
+      Width = 92
+      Anchors = [akTop, akRight]
+      Cancel = True
+      Caption = 'Batal'
+      ModalResult = 2
+      TabOrder = 2
+    end
+  end
+  object dlgOpenFile: TOpenDialog
+    Left = 448
+    Top = 368
+  end
+  object dlgColor: TColorDialog
+    Color = 3968568
+    CustomColors.Strings = (
+      'ColorA=000000'
+      'ColorB=000080'
+      'ColorC=008000'
+      'ColorD=008080'
+      'ColorE=800000'
+      'ColorF=800080'
+      'ColorG=808000'
+      'ColorH=808080'
+      'ColorI=C0C0C0'
+      'ColorJ=0000FF'
+      'ColorK=00FF00'
+      'ColorL=00FFFF'
+      'ColorM=FF0000'
+      'ColorN=FF00FF'
+      'ColorO=FFFF00'
+      'ColorP=FFFFFF'
+    )
+    Left = 496
+    Top = 368
+  end
+end

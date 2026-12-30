@@ -1,0 +1,179 @@
+object FrameObjExplorer: TFrameObjExplorer
+  Left = 0
+  Height = 560
+  Top = 0
+  Width = 280
+  ClientHeight = 560
+  ClientWidth = 280
+  Color = 16250355
+  Font.Color = 2630431
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  ParentBackground = False
+  ParentColor = False
+  ParentFont = False
+  TabOrder = 0
+  DesignLeft = 240
+  DesignTop = 140
+  object pnlHeader: TPanel
+    Left = 0
+    Height = 36
+    Top = 0
+    Width = 280
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 36
+    ClientWidth = 280
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object lblTitle: TLabel
+      Left = 10
+      Height = 16
+      Top = 10
+      Width = 128
+      AutoSize = False
+      Caption = 'Object Explorer'
+      Font.Color = 2630431
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      Font.Style = [fsBold]
+      ParentColor = False
+      ParentFont = False
+    end
+    object btnNewConn: TButton
+      Left = 144
+      Height = 24
+      Top = 6
+      Width = 62
+      Anchors = [akTop, akRight]
+      Caption = '+ Baru'
+      Hint = 'Buat profil koneksi database baru'
+      OnClick = btnNewConnClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 0
+    end
+    object btnEditConn: TButton
+      Left = 210
+      Height = 24
+      Top = 6
+      Width = 30
+      Anchors = [akTop, akRight]
+      Caption = '⚙'
+      Enabled = False
+      Hint = 'Ubah properti koneksi terpilih'
+      OnClick = btnEditConnClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 1
+    end
+    object btnRefresh: TButton
+      Left = 244
+      Height = 24
+      Top = 6
+      Width = 30
+      Anchors = [akTop, akRight]
+      Caption = '↻'
+      Hint = 'Muat ulang cabang terpilih atau daftar koneksi (F5)'
+      OnClick = btnRefreshClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 2
+    end
+  end
+  object pnlFilter: TPanel
+    Left = 0
+    Height = 32
+    Top = 36
+    Width = 280
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 32
+    ClientWidth = 280
+    Color = 16250355
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object edtFilter: TEdit
+      Left = 6
+      Height = 24
+      Top = 4
+      Width = 268
+      Anchors = [akTop, akLeft, akRight]
+      OnChange = edtFilterChange
+      TabOrder = 0
+      TextHint = 'Cari koneksi / tabel / view...'
+    end
+  end
+  object tvExplorer: TTreeView
+    Left = 0
+    Height = 492
+    Top = 68
+    Width = 280
+    Align = alClient
+    BorderStyle = bsNone
+    Color = 16250355
+    HideSelection = False
+    HotTrack = True
+    PopupMenu = pmExplorer
+    ReadOnly = True
+    RightClickSelect = True
+    RowSelect = True
+    ShowRoot = True
+    TabOrder = 2
+    OnDblClick = tvExplorerDblClick
+    OnExpanding = tvExplorerExpanding
+    OnKeyDown = tvExplorerKeyDown
+    OnSelectionChanged = tvExplorerSelectionChanged
+    Options = [tvoAutoItemHeight, tvoHotTrack, tvoKeepCollapsedNodes, tvoReadOnly, tvoRightClickSelect, tvoRowSelect, tvoShowButtons, tvoShowLines, tvoShowRoot, tvoToolTips]
+  end
+  object pmExplorer: TPopupMenu
+    OnPopup = pmExplorerPopup
+    Left = 224
+    Top = 496
+    object miConnect: TMenuItem
+      Caption = 'Hubungkan'
+      OnClick = miConnectClick
+    end
+    object miDisconnect: TMenuItem
+      Caption = 'Putuskan Koneksi'
+      OnClick = miDisconnectClick
+    end
+    object miSep1: TMenuItem
+      Caption = '-'
+    end
+    object miBrowseData: TMenuItem
+      Caption = 'Lihat Data (SELECT *)'
+      OnClick = miBrowseDataClick
+    end
+    object miNewQuery: TMenuItem
+      Caption = 'Tab Kueri Baru'
+      OnClick = miNewQueryClick
+    end
+    object miCopyName: TMenuItem
+      Caption = 'Salin Nama'
+      OnClick = miCopyNameClick
+    end
+    object miSep2: TMenuItem
+      Caption = '-'
+    end
+    object miRefreshNode: TMenuItem
+      Caption = 'Muat Ulang'
+      OnClick = btnRefreshClick
+    end
+    object miSep3: TMenuItem
+      Caption = '-'
+    end
+    object miEditConn: TMenuItem
+      Caption = 'Properti Koneksi...'
+      OnClick = btnEditConnClick
+    end
+    object miDeleteConn: TMenuItem
+      Caption = 'Hapus Koneksi...'
+      OnClick = miDeleteConnClick
+    end
+  end
+end
+

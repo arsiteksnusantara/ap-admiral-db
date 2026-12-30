@@ -1,0 +1,252 @@
+object MainForm: TMainForm
+  Left = 140
+  Height = 720
+  Top = 80
+  Width = 1280
+  Caption = 'PasDbStudio - Lightweight Cross-Engine Database Manager'
+  ClientHeight = 720
+  ClientWidth = 1280
+  Color = 16316149
+  Font.Color = 2630431
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  KeyPreview = True
+  Menu = mmMain
+  Position = poScreenCenter
+  LCLVersion = '4.8.0.0'
+  OnCloseQuery = FormCloseQuery
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnShow = FormShow
+  object pnlTopBar: TPanel
+    Left = 0
+    Height = 40
+    Top = 0
+    Width = 1280
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 40
+    ClientWidth = 1280
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object btnNewConn: TButton
+      Left = 8
+      Height = 26
+      Hint = 'Buat profil koneksi database baru (Ctrl+Shift+N)'
+      Top = 7
+      Width = 88
+      Caption = '+ Koneksi'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 0
+      OnClick = miNewConnClick
+    end
+    object btnNewQuery: TButton
+      Left = 100
+      Height = 26
+      Hint = 'Buka tab editor kueri SQL baru (Ctrl+N)'
+      Top = 7
+      Width = 96
+      Caption = '+ Kueri Baru'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 1
+      OnClick = miNewQueryTabClick
+    end
+    object btnCloseTab: TButton
+      Left = 200
+      Height = 26
+      Hint = 'Tutup tab kueri aktif (Ctrl+W)'
+      Top = 7
+      Width = 78
+      Caption = 'Tutup Tab'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 2
+      OnClick = miCloseTabClick
+    end
+    object btnOptions: TButton
+      Left = 286
+      Height = 26
+      Hint = 'Buka pengaturan aplikasi'
+      Top = 7
+      Width = 86
+      Caption = 'Pengaturan'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 3
+      OnClick = miOptionsClick
+    end
+    object pnlEnvBadge: TPanel
+      Left = 960
+      Height = 24
+      Top = 8
+      Width = 310
+      Anchors = [akTop, akRight]
+      BevelOuter = bvNone
+      Caption = 'Tidak ada koneksi aktif'
+      Color = 15921906
+      Font.Color = 7760995
+      Font.Height = -11
+      Font.Name = 'Segoe UI'
+      Font.Style = [fsBold]
+      ParentBackground = False
+      ParentColor = False
+      ParentFont = False
+      TabOrder = 4
+    end
+  end
+  object pnlLeft: TPanel
+    Left = 0
+    Height = 637
+    Top = 40
+    Width = 280
+    Align = alLeft
+    BevelOuter = bvNone
+    Color = 16250355
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+  end
+  object splLeft: TSplitter
+    Left = 280
+    Height = 637
+    Top = 40
+    Width = 5
+    Color = 14932692
+    ParentColor = False
+  end
+  object pnlRight: TPanel
+    Left = 980
+    Height = 637
+    Top = 40
+    Width = 300
+    Align = alRight
+    BevelOuter = bvNone
+    Color = 16316149
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 3
+  end
+  object splRight: TSplitter
+    Left = 975
+    Height = 637
+    Top = 40
+    Width = 5
+    Align = alRight
+    Color = 14932692
+    ParentColor = False
+    ResizeAnchor = akRight
+  end
+  object pcWorkspace: TPageControl
+    Left = 285
+    Height = 637
+    Top = 40
+    Width = 690
+    Align = alClient
+    TabOrder = 2
+    OnChange = pcWorkspaceChange
+  end
+  object sbMain: TStatusBar
+    Left = 0
+    Height = 23
+    Top = 677
+    Width = 1280
+    Panels = <    
+      item
+        Text = 'Siap'
+        Width = 360
+      end    
+      item
+        Text = 'Koneksi: -'
+        Width = 260
+      end    
+      item
+        Text = 'Engine: -'
+        Width = 220
+      end    
+      item
+        Text = 'Workspace OK'
+        Width = 160
+      end>
+    SimplePanel = False
+  end
+  object mmMain: TMainMenu
+    Left = 320
+    Top = 80
+    object miFile: TMenuItem
+      Caption = '&File'
+      object miNewConn: TMenuItem
+        Caption = 'Koneksi Database &Baru...'
+        ShortCut = 24654
+        OnClick = miNewConnClick
+      end
+      object miNewQueryTab: TMenuItem
+        Caption = 'Tab &Kueri Baru'
+        ShortCut = 16462
+        OnClick = miNewQueryTabClick
+      end
+      object miCloseTab: TMenuItem
+        Caption = '&Tutup Tab Aktif'
+        ShortCut = 16471
+        OnClick = miCloseTabClick
+      end
+      object miFileSep1: TMenuItem
+        Caption = '-'
+      end
+      object miExit: TMenuItem
+        Caption = '&Keluar'
+        ShortCut = 32883
+        OnClick = miExitClick
+      end
+    end
+    object miEdit: TMenuItem
+      Caption = '&Edit'
+      object miOptions: TMenuItem
+        Caption = '&Pengaturan Aplikasi...'
+        OnClick = miOptionsClick
+      end
+    end
+    object miView: TMenuItem
+      Caption = '&Tampilan'
+      object miToggleExplorer: TMenuItem
+        AutoCheck = True
+        Caption = 'Panel &Object Explorer'
+        Checked = True
+        OnClick = miToggleExplorerClick
+      end
+      object miToggleObjInfo: TMenuItem
+        AutoCheck = True
+        Caption = 'Panel &Informasi Objek'
+        Checked = True
+        OnClick = miToggleObjInfoClick
+      end
+    end
+    object miQuery: TMenuItem
+      Caption = '&Kueri'
+      object miRunQuery: TMenuItem
+        Caption = '&Jalankan Kueri'
+        ShortCut = 120
+        OnClick = miRunQueryClick
+      end
+      object miRunScript: TMenuItem
+        Caption = 'Jalankan &Skrip SQL'
+        ShortCut = 24696
+        OnClick = miRunScriptClick
+      end
+      object miCancelQuery: TMenuItem
+        Caption = '&Batalkan Kueri'
+        OnClick = miCancelQueryClick
+      end
+    end
+    object miHelp: TMenuItem
+      Caption = '&Bantuan'
+      object miAbout: TMenuItem
+        Caption = '&Tentang Aplikasi...'
+        OnClick = miAboutClick
+      end
+    end
+  end
+end
