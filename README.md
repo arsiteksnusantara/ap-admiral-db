@@ -3,8 +3,8 @@
 ![FPC Supported](https://img.shields.io/badge/FPC-Supported-yellow.svg)
 ![BGRABitmap](https://img.shields.io/badge/Dependency-BGRABitmap-brightgreen.svg)
 
+<img width="120" height="120" alt="NavicloneLogo120" src="https://github.com/user-attachments/assets/cfbc12eb-50ed-448b-a6ce-425806312775" />
 
-> Lightweight, native cross-engine database manager built with Free Pascal & Lazarus (Win64). Supports SQLite, MySQL, MariaDB, and PostgreSQL with virtual data grids, async queries, SSH tunneling, and prod safety guards.
 
 Designed for minimal memory overhead and snappy responsiveness, AdmiralDB manages **SQLite**, **MySQL**, **MariaDB**, and **PostgreSQL** databases through a clean multi-tab workspace without the bloat of browser-based or JVM-based clients.
 
