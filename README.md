@@ -8,6 +8,7 @@
 
 Designed for minimal memory overhead and snappy responsiveness, AdmiralDB manages **SQLite**, **MySQL**, **MariaDB**, and **PostgreSQL** databases through a clean multi-tab workspace without the bloat of browser-based or JVM-based clients.
 
+<img width="943" height="498" alt="image" src="https://github.com/user-attachments/assets/2aa8b24c-778e-4fee-9604-a5816ea3c86f" />
 
 ## Features
 
