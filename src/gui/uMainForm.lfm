@@ -3,7 +3,7 @@ object MainForm: TMainForm
   Height = 720
   Top = 80
   Width = 1280
-  Caption = 'PasDbStudio - Lightweight Cross-Engine Database Manager'
+  Caption = 'AdmiralDB - Lightweight Cross-Engine Database Manager'
   ClientHeight = 720
   ClientWidth = 1280
   Color = 16316149
@@ -67,8 +67,32 @@ object MainForm: TMainForm
       TabOrder = 2
       OnClick = miCloseTabClick
     end
+    object btnQueryHistory: TButton
+      Left = 282
+      Height = 26
+      Hint = 'Buka riwayat kueri SQL (Ctrl+H)'
+      Top = 7
+      Width = 96
+      Caption = 'Riwayat Kueri'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 3
+      OnClick = miQueryHistoryClick
+    end
+    object btnVisualQuery: TButton
+      Left = 382
+      Height = 26
+      Hint = 'Buka/tutup Visual Query Designer (Ctrl+D)'
+      Top = 7
+      Width = 96
+      Caption = 'Visual Query'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 4
+      OnClick = miVisualQueryClick
+    end
     object btnOptions: TButton
-      Left = 286
+      Left = 482
       Height = 26
       Hint = 'Buka pengaturan aplikasi'
       Top = 7
@@ -76,7 +100,7 @@ object MainForm: TMainForm
       Caption = 'Pengaturan'
       ParentShowHint = False
       ShowHint = True
-      TabOrder = 3
+      TabOrder = 5
       OnClick = miOptionsClick
     end
     object pnlEnvBadge: TPanel
@@ -95,7 +119,7 @@ object MainForm: TMainForm
       ParentBackground = False
       ParentColor = False
       ParentFont = False
-      TabOrder = 4
+      TabOrder = 6
     end
   end
   object pnlLeft: TPanel
@@ -154,19 +178,19 @@ object MainForm: TMainForm
     Height = 23
     Top = 677
     Width = 1280
-    Panels = <    
+    Panels = <
       item
         Text = 'Siap'
         Width = 360
-      end    
+      end
       item
         Text = 'Koneksi: -'
         Width = 260
-      end    
+      end
       item
         Text = 'Engine: -'
         Width = 220
-      end    
+      end
       item
         Text = 'Workspace OK'
         Width = 160
@@ -240,11 +264,24 @@ object MainForm: TMainForm
         Caption = '&Batalkan Kueri'
         OnClick = miCancelQueryClick
       end
+      object miQuerySep1: TMenuItem
+        Caption = '-'
+      end
+      object miVisualQuery: TMenuItem
+        Caption = '&Visual Query Designer'
+        ShortCut = 16452
+        OnClick = miVisualQueryClick
+      end
+      object miQueryHistory: TMenuItem
+        Caption = '&Riwayat Kueri...'
+        ShortCut = 16456
+        OnClick = miQueryHistoryClick
+      end
     end
     object miHelp: TMenuItem
       Caption = '&Bantuan'
       object miAbout: TMenuItem
-        Caption = '&Tentang Aplikasi...'
+        Caption = '&Tentang AdmiralDB...'
         OnClick = miAboutClick
       end
     end

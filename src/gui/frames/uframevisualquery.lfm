@@ -1,0 +1,411 @@
+object FrameVisualQuery: TFrameVisualQuery
+  Left = 0
+  Height = 540
+  Top = 0
+  Width = 860
+  ClientHeight = 540
+  ClientWidth = 860
+  Color = 16316149
+  Font.Color = 2630431
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  ParentBackground = False
+  ParentColor = False
+  ParentFont = False
+  TabOrder = 0
+  DesignLeft = 300
+  DesignTop = 140
+  object pnlToolbar: TPanel
+    Left = 0
+    Height = 38
+    Top = 0
+    Width = 860
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 38
+    ClientWidth = 860
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object cmbAddTable: TComboBox
+      Left = 8
+      Height = 24
+      Top = 7
+      Width = 196
+      ItemHeight = 16
+      Style = csDropDownList
+      TabOrder = 0
+    end
+    object btnAddTable: TButton
+      Left = 208
+      Height = 26
+      Top = 6
+      Width = 74
+      Caption = '+ Tabel'
+      Hint = 'Tambahkan tabel terpilih ke kanvas desain'
+      OnClick = btnAddTableClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 1
+    end
+    object chkDistinct: TCheckBox
+      Left = 294
+      Height = 20
+      Top = 9
+      Width = 76
+      Caption = 'DISTINCT'
+      OnChange = chkDistinctChange
+      TabOrder = 2
+    end
+    object lblLimit: TLabel
+      Left = 378
+      Height = 16
+      Top = 11
+      Width = 36
+      Caption = 'LIMIT:'
+      ParentColor = False
+    end
+    object seLimit: TSpinEdit
+      Left = 418
+      Height = 24
+      Top = 7
+      Width = 76
+      Increment = 50
+      MaxValue = 1000000
+      MinValue = 0
+      OnChange = seLimitChange
+      TabOrder = 3
+      Value = 0
+    end
+    object btnClearDesign: TButton
+      Left = 576
+      Height = 26
+      Top = 6
+      Width = 82
+      Anchors = [akTop, akRight]
+      Caption = 'Bersihkan'
+      Hint = 'Hapus semua tabel dan relasi dari kanvas'
+      OnClick = btnClearDesignClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 4
+    end
+    object btnApplyToSql: TButton
+      Left = 662
+      Height = 26
+      Top = 6
+      Width = 102
+      Anchors = [akTop, akRight]
+      Caption = 'Kirim ke SQL'
+      Hint = 'Salin hasil SQL ke editor teks kueri'
+      OnClick = btnApplyToSqlClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 5
+    end
+    object btnRunVisual: TButton
+      Left = 768
+      Height = 26
+      Top = 6
+      Width = 84
+      Anchors = [akTop, akRight]
+      Caption = 'Jalankan'
+      Hint = 'Kirim SQL ke editor dan langsung jalankan'
+      OnClick = btnRunVisualClick
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 6
+    end
+  end
+  object sbCanvas: TScrollBox
+    Left = 0
+    Height = 297
+    Top = 38
+    Width = 860
+    HorzScrollBar.Page = 1
+    HorzScrollBar.Tracking = True
+    VertScrollBar.Page = 1
+    VertScrollBar.Tracking = True
+    Align = alClient
+    BorderStyle = bsNone
+    ClientHeight = 297
+    ClientWidth = 860
+    Color = 16579836
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object pbCanvas: TPaintBox
+      Left = 0
+      Height = 900
+      Top = 0
+      Width = 1400
+      PopupMenu = pmCanvas
+      OnDblClick = pbCanvasDblClick
+      OnMouseDown = pbCanvasMouseDown
+      OnMouseMove = pbCanvasMouseMove
+      OnMouseUp = pbCanvasMouseUp
+      OnPaint = pbCanvasPaint
+    end
+  end
+  object splDesign: TSplitter
+    Cursor = crVSplit
+    Left = 0
+    Height = 5
+    Top = 335
+    Width = 860
+    Align = alBottom
+    Color = 14932692
+    ParentColor = False
+    ResizeAnchor = akBottom
+  end
+  object pcDesignBottom: TPageControl
+    Left = 0
+    Height = 200
+    Top = 340
+    Width = 860
+    ActivePage = tsColumns
+    Align = alBottom
+    TabIndex = 0
+    TabOrder = 3
+    object tsColumns: TTabSheet
+      Caption = 'Kolom & Kriteria'
+      ClientHeight = 172
+      ClientWidth = 852
+      object pnlFieldsBar: TPanel
+        Left = 0
+        Height = 32
+        Top = 0
+        Width = 852
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 32
+        ClientWidth = 852
+        Color = 16448250
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 0
+        object btnFieldUp: TButton
+          Left = 6
+          Height = 24
+          Top = 4
+          Width = 60
+          Caption = '↑ Naik'
+          OnClick = btnFieldUpClick
+          TabOrder = 0
+        end
+        object btnFieldDown: TButton
+          Left = 70
+          Height = 24
+          Top = 4
+          Width = 66
+          Caption = '↓ Turun'
+          OnClick = btnFieldDownClick
+          TabOrder = 1
+        end
+        object btnFieldRemove: TButton
+          Left = 140
+          Height = 24
+          Top = 4
+          Width = 66
+          Caption = 'Hapus'
+          OnClick = btnFieldRemoveClick
+          TabOrder = 2
+        end
+        object lblCanvasHint: TLabel
+          Left = 220
+          Height = 16
+          Top = 8
+          Width = 624
+          Anchors = [akTop, akLeft, akRight]
+          AutoSize = False
+          Caption = 'Tips: Klik kotak kolom di kanvas untuk memilih; tarik kolom dari satu tabel ke tabel lain untuk membuat JOIN.'
+          Font.Color = 7760995
+          Font.Height = -11
+          Font.Name = 'Segoe UI'
+          ParentColor = False
+          ParentFont = False
+        end
+      end
+      object sgFields: TStringGrid
+        Left = 0
+        Height = 140
+        Top = 32
+        Width = 852
+        Align = alClient
+        BorderStyle = bsNone
+        ColCount = 6
+        DefaultRowHeight = 22
+        FixedCols = 0
+        Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goColSizing, goEditing, goTabs, goSmoothScroll]
+        RowCount = 1
+        TabOrder = 1
+        OnCheckboxToggled = sgFieldsCheckboxToggled
+        OnEditingDone = sgFieldsEditingDone
+      end
+    end
+    object tsJoins: TTabSheet
+      Caption = 'Relasi JOIN'
+      ClientHeight = 172
+      ClientWidth = 852
+      object pnlJoinsBar: TPanel
+        Left = 0
+        Height = 32
+        Top = 0
+        Width = 852
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 32
+        ClientWidth = 852
+        Color = 16448250
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 0
+        object lblJoinType: TLabel
+          Left = 8
+          Height = 16
+          Top = 8
+          Width = 64
+          Caption = 'Tipe JOIN:'
+          ParentColor = False
+        end
+        object cmbJoinType: TComboBox
+          Left = 76
+          Height = 24
+          Top = 4
+          Width = 148
+          ItemHeight = 16
+          ItemIndex = 0
+          Items.Strings = (
+            'INNER JOIN'
+            'LEFT JOIN'
+            'RIGHT JOIN'
+            'FULL OUTER JOIN'
+            'CROSS JOIN'
+          )
+          OnChange = cmbJoinTypeChange
+          Style = csDropDownList
+          TabOrder = 0
+          Text = 'INNER JOIN'
+        end
+        object btnRemoveJoin: TButton
+          Left = 232
+          Height = 24
+          Top = 4
+          Width = 88
+          Caption = 'Hapus JOIN'
+          OnClick = btnRemoveJoinClick
+          TabOrder = 1
+        end
+      end
+      object lvJoins: TListView
+        Left = 0
+        Height = 140
+        Top = 32
+        Width = 852
+        Align = alClient
+        BorderStyle = bsNone
+        Columns = <
+          item
+            Caption = 'Tabel Kiri'
+            Width = 160
+          end
+          item
+            Caption = 'Kolom Kiri'
+            Width = 150
+          end
+          item
+            Caption = 'Tipe JOIN'
+            Width = 140
+          end
+          item
+            Caption = 'Tabel Kanan'
+            Width = 160
+          end
+          item
+            Caption = 'Kolom Kanan'
+            Width = 150
+          end>
+        GridLines = True
+        ReadOnly = True
+        RowSelect = True
+        TabOrder = 1
+        ViewStyle = vsReport
+        OnSelectItem = lvJoinsSelectItem
+      end
+    end
+    object tsSqlPreview: TTabSheet
+      Caption = 'Pratinjau SQL'
+      ClientHeight = 172
+      ClientWidth = 852
+      object memSqlPreview: TMemo
+        Left = 0
+        Height = 172
+        Top = 0
+        Width = 852
+        Align = alClient
+        BorderStyle = bsNone
+        Color = clWhite
+        Font.Color = 2630431
+        Font.Height = -12
+        Font.Name = 'Consolas'
+        ParentFont = False
+        ReadOnly = True
+        ScrollBars = ssAutoBoth
+        TabOrder = 0
+        WordWrap = False
+      end
+    end
+  end
+  object pmCanvas: TPopupMenu
+    OnPopup = pmCanvasPopup
+    Left = 796
+    Top = 276
+    object miSelectAllCols: TMenuItem
+      Caption = 'Pilih Semua Kolom'
+      OnClick = miSelectAllColsClick
+    end
+    object miUnselectAllCols: TMenuItem
+      Caption = 'Batal Pilih Semua Kolom'
+      OnClick = miUnselectAllColsClick
+    end
+    object miSetAlias: TMenuItem
+      Caption = 'Ubah Alias Tabel...'
+      OnClick = miSetAliasClick
+    end
+    object miSepCanvas1: TMenuItem
+      Caption = '-'
+    end
+    object miRemoveTable: TMenuItem
+      Caption = 'Hapus Tabel dari Kanvas'
+      OnClick = miRemoveTableClick
+    end
+    object miSepCanvas2: TMenuItem
+      Caption = '-'
+    end
+    object miJoinInner: TMenuItem
+      Caption = 'Ubah ke INNER JOIN'
+      Tag = 0
+      OnClick = miChangeJoinTypeClick
+    end
+    object miJoinLeft: TMenuItem
+      Caption = 'Ubah ke LEFT JOIN'
+      Tag = 1
+      OnClick = miChangeJoinTypeClick
+    end
+    object miJoinRight: TMenuItem
+      Caption = 'Ubah ke RIGHT JOIN'
+      Tag = 2
+      OnClick = miChangeJoinTypeClick
+    end
+    object miJoinFull: TMenuItem
+      Caption = 'Ubah ke FULL OUTER JOIN'
+      Tag = 3
+      OnClick = miChangeJoinTypeClick
+    end
+    object miRemoveJoinMenu: TMenuItem
+      Caption = 'Hapus Relasi JOIN'
+      OnClick = btnRemoveJoinClick
+    end
+  end
+end

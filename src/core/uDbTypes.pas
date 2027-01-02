@@ -191,6 +191,8 @@ type
   // =========================================================================
   TScriptStatementResult = record
     StatementIndex: Integer;
+    StartLine: Integer;      // Baris awal statement (1-based) relatif terhadap SQL
+    EndLine: Integer;        // Baris akhir statement (1-based) relatif terhadap SQL
     SqlPreview: string;
     Success: Boolean;
     AffectedRows: Int64;
@@ -204,6 +206,7 @@ type
     FailedCount: Integer;
     TotalElapsedMs: Double;
     AbortedOnError: Boolean;
+    FirstErrorLine: Integer; // 0 jika tidak ada error, >= 1 untuk highlight baris error
     Items: array of TScriptStatementResult;
   end;
 
@@ -369,4 +372,3 @@ begin
 end;
 
 end.
-

@@ -41,7 +41,8 @@ type
     constructor Create(const ADbPath: string = '');
     destructor Destroy; override;
 
-    function Open: Boolean;
+    function Open: Boolean; overload;
+    function Open(const ADbPath: string): Boolean; overload;
     procedure Close;
     function IsOpen: Boolean; inline;
 
@@ -64,9 +65,14 @@ type
 
     // 3. Riwayat Eksekusi Query
     function AddQueryHistory(const AItem: TQueryHistoryItem): Int64;
-    function ListQueryHistory(const AConnId: string = ''; ALimit: Integer = 200;
-      const ASearchFilter: string = ''): TQueryHistoryArray;
-    function PruneQueryHistory(AKeepLast: Integer = 1000): Boolean;
+    // AStatusFilter: -1 = semua, 1 = sukses saja, 0 = gagal saja
+    function ListQueryHistory(const AConnId: string = '';
+      ALimit: Integer = MAX_QUERY_HISTORY_ITEMS;
+      const ASearchFilter: string = '';
+      AStatusFilter: Integer = -1): TQueryHistoryArray;
+    function DeleteQueryHistoryItem(AId: Int64): Boolean;
+    function GetQueryHistoryCount(const AConnId: string = ''): Int64;
+    function PruneQueryHistory(AKeepLast: Integer = MAX_QUERY_HISTORY_ITEMS): Boolean;
     function ClearQueryHistory(const AConnId: string = ''): Boolean;
 
     // 4. SQL Snippets
@@ -320,6 +326,21 @@ begin
         Result := False;
       end;
     end;
+  finally
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
+function TWorkspaceStore.Open(const ADbPath: string): Boolean;
+begin
+  EnterCriticalSection(FLock);
+  try
+    if (ADbPath <> '') and (not SameText(FDbPath, ADbPath)) then
+    begin
+      Close;
+      FDbPath := ADbPath;
+    end;
+    Result := Open;
   finally
     LeaveCriticalSection(FLock);
   end;
@@ -837,16 +858,17 @@ begin
 end;
 
 function TWorkspaceStore.ListQueryHistory(const AConnId: string; ALimit: Integer;
-  const ASearchFilter: string): TQueryHistoryArray;
+  const ASearchFilter: string; AStatusFilter: Integer): TQueryHistoryArray;
 var
-  Sql, LikePattern: string;
+  Sql, LikePattern, CleanFilter: string;
   Stmt: PSQLite3Stmt;
   ParamIdx: Integer;
   Count, Cap: SizeInt;
 begin
   Result := nil;
   if ALimit <= 0 then
-    ALimit := 200;
+    ALimit := MAX_QUERY_HISTORY_ITEMS;
+  CleanFilter := Trim(ASearchFilter);
 
   EnterCriticalSection(FLock);
   try
@@ -858,8 +880,10 @@ begin
       ' elapsed_ms, affected_rows, success, error_message FROM query_history WHERE 1=1';
     if AConnId <> '' then
       Sql := Sql + ' AND connection_id = ?';
-    if ASearchFilter <> '' then
-      Sql := Sql + ' AND sql_text LIKE ?';
+    if CleanFilter <> '' then
+      Sql := Sql + ' AND (sql_text LIKE ? OR database_name LIKE ? OR error_message LIKE ?)';
+    if (AStatusFilter = 0) or (AStatusFilter = 1) then
+      Sql := Sql + ' AND success = ?';
     Sql := Sql + ' ORDER BY id DESC LIMIT ?;';
 
     Count := 0;
@@ -872,10 +896,19 @@ begin
         BindText(Stmt, ParamIdx, AConnId);
         Inc(ParamIdx);
       end;
-      if ASearchFilter <> '' then
+      if CleanFilter <> '' then
       begin
-        LikePattern := '%' + ASearchFilter + '%';
+        LikePattern := '%' + CleanFilter + '%';
         BindText(Stmt, ParamIdx, LikePattern);
+        Inc(ParamIdx);
+        BindText(Stmt, ParamIdx, LikePattern);
+        Inc(ParamIdx);
+        BindText(Stmt, ParamIdx, LikePattern);
+        Inc(ParamIdx);
+      end;
+      if (AStatusFilter = 0) or (AStatusFilter = 1) then
+      begin
+        sqlite3_bind_int(Stmt, ParamIdx, AStatusFilter);
         Inc(ParamIdx);
       end;
       sqlite3_bind_int(Stmt, ParamIdx, ALimit);
@@ -899,6 +932,62 @@ begin
         Inc(Count);
       end;
       SetLength(Result, Count);
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+  finally
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
+function TWorkspaceStore.DeleteQueryHistoryItem(AId: Int64): Boolean;
+const
+  SQL_DEL = 'DELETE FROM query_history WHERE id = ?;';
+var
+  Stmt: PSQLite3Stmt;
+begin
+  Result := False;
+  if AId <= 0 then
+    Exit;
+
+  EnterCriticalSection(FLock);
+  try
+    if (FDb = nil) and (not Open) then
+      Exit;
+
+    Stmt := PrepareStmt(SQL_DEL);
+    try
+      sqlite3_bind_int64(Stmt, 1, AId);
+      Result := (sqlite3_step(Stmt) = SQLITE_DONE);
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+  finally
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
+function TWorkspaceStore.GetQueryHistoryCount(const AConnId: string): Int64;
+var
+  Stmt: PSQLite3Stmt;
+begin
+  Result := 0;
+  EnterCriticalSection(FLock);
+  try
+    if (FDb = nil) and (not Open) then
+      Exit;
+
+    if AConnId = '' then
+      Stmt := PrepareStmt('SELECT COUNT(*) FROM query_history;')
+    else
+    begin
+      Stmt := PrepareStmt('SELECT COUNT(*) FROM query_history WHERE connection_id = ?;');
+      BindText(Stmt, 1, AConnId);
+    end;
+
+    try
+      if sqlite3_step(Stmt) = SQLITE_ROW then
+        Result := sqlite3_column_int64(Stmt, 0);
     finally
       sqlite3_finalize(Stmt);
     end;
@@ -1082,4 +1171,3 @@ finalization
   FreeAndNil(GWorkspaceStore);
 
 end.
-

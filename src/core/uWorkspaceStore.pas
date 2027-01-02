@@ -18,10 +18,23 @@ type
   end;
   TSqlSnippetArray = array of TSqlSnippet;
 
+  TTableFilterPreset = record
+    Id: Int64;
+    ConnectionId: string;
+    SchemaName: string;
+    TableName: string;
+    PresetName: string;
+    WhereClause: string;
+    OrderByClause: string;
+    CreatedAt: string;
+    LastUsedAt: string;
+  end;
+  TTableFilterPresetArray = array of TTableFilterPreset;
+
   // =========================================================================
   // PENYIMPAN WORKSPACE LOKAL (SQLITE WAL) - PURE FPC, THREAD-SAFE
   // Menyimpan profil koneksi (tanpa password), virtual group, riwayat query,
-  // dan SQL snippets pada bin/asset/data/workspace.db
+  // SQL snippets, dan preset filter tabel pada bin/asset/data/workspace.db
   // =========================================================================
   TWorkspaceStore = class
   private
@@ -37,11 +50,13 @@ type
     class function ColText(AStmt: PSQLite3Stmt; ACol: Integer): string; inline;
     class function GenerateUuid: string;
     function ReadProfileFromStmt(AStmt: PSQLite3Stmt): TConnProfile;
+    function ReadFilterPresetFromStmt(AStmt: PSQLite3Stmt): TTableFilterPreset; inline;
   public
     constructor Create(const ADbPath: string = '');
     destructor Destroy; override;
 
-    function Open: Boolean;
+    function Open: Boolean; overload;
+    function Open(const ADbPath: string): Boolean; overload;
     procedure Close;
     function IsOpen: Boolean; inline;
 
@@ -64,15 +79,28 @@ type
 
     // 3. Riwayat Eksekusi Query
     function AddQueryHistory(const AItem: TQueryHistoryItem): Int64;
-    function ListQueryHistory(const AConnId: string = ''; ALimit: Integer = 200;
-      const ASearchFilter: string = ''): TQueryHistoryArray;
-    function PruneQueryHistory(AKeepLast: Integer = 1000): Boolean;
+    // AStatusFilter: -1 = semua, 1 = sukses saja, 0 = gagal saja
+    function ListQueryHistory(const AConnId: string = '';
+      ALimit: Integer = MAX_QUERY_HISTORY_ITEMS;
+      const ASearchFilter: string = '';
+      AStatusFilter: Integer = -1): TQueryHistoryArray;
+    function DeleteQueryHistoryItem(AId: Int64): Boolean;
+    function GetQueryHistoryCount(const AConnId: string = ''): Int64;
+    function PruneQueryHistory(AKeepLast: Integer = MAX_QUERY_HISTORY_ITEMS): Boolean;
     function ClearQueryHistory(const AConnId: string = ''): Boolean;
 
     // 4. SQL Snippets
     function SaveSnippet(var ASnippet: TSqlSnippet): Boolean;
     function DeleteSnippet(ASnippetId: Int64): Boolean;
     function ListSnippets: TSqlSnippetArray;
+
+    // 5. Preset Filter & Sort per Tabel (Data Grid)
+    function SaveTableFilterPreset(var APreset: TTableFilterPreset): Boolean;
+    function DeleteTableFilterPreset(APresetId: Int64): Boolean;
+    function GetTableFilterPreset(APresetId: Int64; out APreset: TTableFilterPreset): Boolean;
+    function ListTableFilterPresets(const AConnId, ASchemaName,
+      ATableName: string): TTableFilterPresetArray;
+    procedure TouchTableFilterPresetLastUsed(APresetId: Int64);
 
     property DbPath: string read FDbPath;
     property LastError: string read FLastError;
@@ -260,7 +288,23 @@ const
     '  engine TEXT NOT NULL DEFAULT ''sqlite'',' +
     '  sql_text TEXT NOT NULL,' +
     '  created_at TEXT NOT NULL DEFAULT (datetime(''now'',''localtime''))' +
-    ');';
+    ');' +
+
+    'CREATE TABLE IF NOT EXISTS table_filter_presets (' +
+    '  id INTEGER PRIMARY KEY AUTOINCREMENT,' +
+    '  connection_id TEXT NOT NULL,' +
+    '  schema_name TEXT NOT NULL DEFAULT '''',' +
+    '  table_name TEXT NOT NULL,' +
+    '  preset_name TEXT NOT NULL,' +
+    '  where_clause TEXT NOT NULL DEFAULT '''',' +
+    '  order_by_clause TEXT NOT NULL DEFAULT '''',' +
+    '  created_at TEXT NOT NULL DEFAULT (datetime(''now'',''localtime'')),' +
+    '  last_used_at TEXT NOT NULL DEFAULT (datetime(''now'',''localtime'')),' +
+    '  FOREIGN KEY (connection_id) REFERENCES connections(id) ON DELETE CASCADE,' +
+    '  UNIQUE (connection_id, schema_name, table_name, preset_name)' +
+    ');' +
+    'CREATE INDEX IF NOT EXISTS idx_tfp_lookup ' +
+    '  ON table_filter_presets(connection_id, schema_name, table_name, last_used_at DESC);';
 begin
   ExecSqlRaw(SQL_SCHEMA);
 end;
@@ -325,6 +369,21 @@ begin
   end;
 end;
 
+function TWorkspaceStore.Open(const ADbPath: string): Boolean;
+begin
+  EnterCriticalSection(FLock);
+  try
+    if (ADbPath <> '') and (not SameText(FDbPath, ADbPath)) then
+    begin
+      Close;
+      FDbPath := ADbPath;
+    end;
+    Result := Open;
+  finally
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
 procedure TWorkspaceStore.Close;
 begin
   EnterCriticalSection(FLock);
@@ -366,6 +425,20 @@ begin
   Result.Ssh.LocalBindPort  := Word(sqlite3_column_int(AStmt, 18));
   Result.Ssh.UsePassword    := sqlite3_column_int(AStmt, 19) <> 0;
   Result.Notes              := ColText(AStmt, 20);
+end;
+
+function TWorkspaceStore.ReadFilterPresetFromStmt(AStmt: PSQLite3Stmt): TTableFilterPreset; inline;
+begin
+  Result := Default(TTableFilterPreset);
+  Result.Id            := sqlite3_column_int64(AStmt, 0);
+  Result.ConnectionId  := ColText(AStmt, 1);
+  Result.SchemaName    := ColText(AStmt, 2);
+  Result.TableName     := ColText(AStmt, 3);
+  Result.PresetName    := ColText(AStmt, 4);
+  Result.WhereClause   := ColText(AStmt, 5);
+  Result.OrderByClause := ColText(AStmt, 6);
+  Result.CreatedAt     := ColText(AStmt, 7);
+  Result.LastUsedAt    := ColText(AStmt, 8);
 end;
 
 function TWorkspaceStore.SaveConnection(var AProfile: TConnProfile): Boolean;
@@ -837,16 +910,17 @@ begin
 end;
 
 function TWorkspaceStore.ListQueryHistory(const AConnId: string; ALimit: Integer;
-  const ASearchFilter: string): TQueryHistoryArray;
+  const ASearchFilter: string; AStatusFilter: Integer): TQueryHistoryArray;
 var
-  Sql, LikePattern: string;
+  Sql, LikePattern, CleanFilter: string;
   Stmt: PSQLite3Stmt;
   ParamIdx: Integer;
   Count, Cap: SizeInt;
 begin
   Result := nil;
   if ALimit <= 0 then
-    ALimit := 200;
+    ALimit := MAX_QUERY_HISTORY_ITEMS;
+  CleanFilter := Trim(ASearchFilter);
 
   EnterCriticalSection(FLock);
   try
@@ -858,8 +932,10 @@ begin
       ' elapsed_ms, affected_rows, success, error_message FROM query_history WHERE 1=1';
     if AConnId <> '' then
       Sql := Sql + ' AND connection_id = ?';
-    if ASearchFilter <> '' then
-      Sql := Sql + ' AND sql_text LIKE ?';
+    if CleanFilter <> '' then
+      Sql := Sql + ' AND (sql_text LIKE ? OR database_name LIKE ? OR error_message LIKE ?)';
+    if (AStatusFilter = 0) or (AStatusFilter = 1) then
+      Sql := Sql + ' AND success = ?';
     Sql := Sql + ' ORDER BY id DESC LIMIT ?;';
 
     Count := 0;
@@ -872,10 +948,19 @@ begin
         BindText(Stmt, ParamIdx, AConnId);
         Inc(ParamIdx);
       end;
-      if ASearchFilter <> '' then
+      if CleanFilter <> '' then
       begin
-        LikePattern := '%' + ASearchFilter + '%';
+        LikePattern := '%' + CleanFilter + '%';
         BindText(Stmt, ParamIdx, LikePattern);
+        Inc(ParamIdx);
+        BindText(Stmt, ParamIdx, LikePattern);
+        Inc(ParamIdx);
+        BindText(Stmt, ParamIdx, LikePattern);
+        Inc(ParamIdx);
+      end;
+      if (AStatusFilter = 0) or (AStatusFilter = 1) then
+      begin
+        sqlite3_bind_int(Stmt, ParamIdx, AStatusFilter);
         Inc(ParamIdx);
       end;
       sqlite3_bind_int(Stmt, ParamIdx, ALimit);
@@ -899,6 +984,62 @@ begin
         Inc(Count);
       end;
       SetLength(Result, Count);
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+  finally
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
+function TWorkspaceStore.DeleteQueryHistoryItem(AId: Int64): Boolean;
+const
+  SQL_DEL = 'DELETE FROM query_history WHERE id = ?;';
+var
+  Stmt: PSQLite3Stmt;
+begin
+  Result := False;
+  if AId <= 0 then
+    Exit;
+
+  EnterCriticalSection(FLock);
+  try
+    if (FDb = nil) and (not Open) then
+      Exit;
+
+    Stmt := PrepareStmt(SQL_DEL);
+    try
+      sqlite3_bind_int64(Stmt, 1, AId);
+      Result := (sqlite3_step(Stmt) = SQLITE_DONE);
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+  finally
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
+function TWorkspaceStore.GetQueryHistoryCount(const AConnId: string): Int64;
+var
+  Stmt: PSQLite3Stmt;
+begin
+  Result := 0;
+  EnterCriticalSection(FLock);
+  try
+    if (FDb = nil) and (not Open) then
+      Exit;
+
+    if AConnId = '' then
+      Stmt := PrepareStmt('SELECT COUNT(*) FROM query_history;')
+    else
+    begin
+      Stmt := PrepareStmt('SELECT COUNT(*) FROM query_history WHERE connection_id = ?;');
+      BindText(Stmt, 1, AConnId);
+    end;
+
+    try
+      if sqlite3_step(Stmt) = SQLITE_ROW then
+        Result := sqlite3_column_int64(Stmt, 0);
     finally
       sqlite3_finalize(Stmt);
     end;
@@ -1078,8 +1219,237 @@ begin
   end;
 end;
 
+function TWorkspaceStore.SaveTableFilterPreset(var APreset: TTableFilterPreset): Boolean;
+const
+  SQL_UPSERT =
+    'INSERT INTO table_filter_presets (' +
+    '  connection_id, schema_name, table_name, preset_name, where_clause, order_by_clause, last_used_at' +
+    ') VALUES (?, ?, ?, ?, ?, ?, datetime(''now'',''localtime'')) ' +
+    'ON CONFLICT(connection_id, schema_name, table_name, preset_name) DO UPDATE SET ' +
+    '  where_clause = excluded.where_clause,' +
+    '  order_by_clause = excluded.order_by_clause,' +
+    '  last_used_at = datetime(''now'',''localtime'');';
+  SQL_UPD_BY_ID =
+    'UPDATE table_filter_presets SET ' +
+    '  preset_name = ?, where_clause = ?, order_by_clause = ?, last_used_at = datetime(''now'',''localtime'') ' +
+    'WHERE id = ?;';
+  SQL_FIND_ID =
+    'SELECT id FROM table_filter_presets ' +
+    'WHERE connection_id = ? AND schema_name = ? AND table_name = ? AND preset_name = ? LIMIT 1;';
+var
+  Stmt: PSQLite3Stmt;
+begin
+  Result := False;
+  APreset.ConnectionId  := Trim(APreset.ConnectionId);
+  APreset.SchemaName    := Trim(APreset.SchemaName);
+  APreset.TableName     := Trim(APreset.TableName);
+  APreset.PresetName    := Trim(APreset.PresetName);
+  APreset.WhereClause   := Trim(APreset.WhereClause);
+  APreset.OrderByClause := Trim(APreset.OrderByClause);
+
+  if (APreset.ConnectionId = '') or (APreset.TableName = '') or (APreset.PresetName = '') then
+    Exit;
+
+  EnterCriticalSection(FLock);
+  try
+    if (FDb = nil) and (not Open) then
+      Exit;
+
+    if APreset.Id > 0 then
+    begin
+      Stmt := PrepareStmt(SQL_UPD_BY_ID);
+      try
+        BindText(Stmt, 1, APreset.PresetName);
+        BindText(Stmt, 2, APreset.WhereClause);
+        BindText(Stmt, 3, APreset.OrderByClause);
+        sqlite3_bind_int64(Stmt, 4, APreset.Id);
+        Result := (sqlite3_step(Stmt) = SQLITE_DONE);
+        if not Result then
+          FLastError := string(sqlite3_errmsg(FDb));
+      finally
+        sqlite3_finalize(Stmt);
+      end;
+    end
+    else
+    begin
+      Stmt := PrepareStmt(SQL_UPSERT);
+      try
+        BindText(Stmt, 1, APreset.ConnectionId);
+        BindText(Stmt, 2, APreset.SchemaName);
+        BindText(Stmt, 3, APreset.TableName);
+        BindText(Stmt, 4, APreset.PresetName);
+        BindText(Stmt, 5, APreset.WhereClause);
+        BindText(Stmt, 6, APreset.OrderByClause);
+        Result := (sqlite3_step(Stmt) = SQLITE_DONE);
+        if not Result then
+          FLastError := string(sqlite3_errmsg(FDb));
+      finally
+        sqlite3_finalize(Stmt);
+      end;
+
+      if Result then
+      begin
+        Stmt := PrepareStmt(SQL_FIND_ID);
+        try
+          BindText(Stmt, 1, APreset.ConnectionId);
+          BindText(Stmt, 2, APreset.SchemaName);
+          BindText(Stmt, 3, APreset.TableName);
+          BindText(Stmt, 4, APreset.PresetName);
+          if sqlite3_step(Stmt) = SQLITE_ROW then
+            APreset.Id := sqlite3_column_int64(Stmt, 0)
+          else
+            APreset.Id := sqlite3_last_insert_rowid(FDb);
+        finally
+          sqlite3_finalize(Stmt);
+        end;
+      end;
+    end;
+  finally
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
+function TWorkspaceStore.DeleteTableFilterPreset(APresetId: Int64): Boolean;
+const
+  SQL_DEL = 'DELETE FROM table_filter_presets WHERE id = ?;';
+var
+  Stmt: PSQLite3Stmt;
+begin
+  Result := False;
+  if APresetId <= 0 then
+    Exit;
+
+  EnterCriticalSection(FLock);
+  try
+    if (FDb = nil) and (not Open) then
+      Exit;
+
+    Stmt := PrepareStmt(SQL_DEL);
+    try
+      sqlite3_bind_int64(Stmt, 1, APresetId);
+      Result := (sqlite3_step(Stmt) = SQLITE_DONE);
+      if not Result then
+        FLastError := string(sqlite3_errmsg(FDb));
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+  finally
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
+function TWorkspaceStore.GetTableFilterPreset(APresetId: Int64;
+  out APreset: TTableFilterPreset): Boolean;
+const
+  SQL_GET =
+    'SELECT id, connection_id, schema_name, table_name, preset_name,' +
+    ' where_clause, order_by_clause, created_at, last_used_at ' +
+    'FROM table_filter_presets WHERE id = ? LIMIT 1;';
+var
+  Stmt: PSQLite3Stmt;
+begin
+  Result := False;
+  APreset := Default(TTableFilterPreset);
+  if APresetId <= 0 then
+    Exit;
+
+  EnterCriticalSection(FLock);
+  try
+    if (FDb = nil) and (not Open) then
+      Exit;
+
+    Stmt := PrepareStmt(SQL_GET);
+    try
+      sqlite3_bind_int64(Stmt, 1, APresetId);
+      if sqlite3_step(Stmt) = SQLITE_ROW then
+      begin
+        APreset := ReadFilterPresetFromStmt(Stmt);
+        Result := True;
+      end;
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+  finally
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
+function TWorkspaceStore.ListTableFilterPresets(const AConnId, ASchemaName,
+  ATableName: string): TTableFilterPresetArray;
+const
+  SQL_LIST =
+    'SELECT id, connection_id, schema_name, table_name, preset_name,' +
+    ' where_clause, order_by_clause, created_at, last_used_at ' +
+    'FROM table_filter_presets ' +
+    'WHERE connection_id = ? AND schema_name = ? AND table_name = ? ' +
+    'ORDER BY last_used_at DESC, preset_name COLLATE NOCASE ASC;';
+var
+  Stmt: PSQLite3Stmt;
+  Count, Cap: SizeInt;
+begin
+  Result := nil;
+  if (Trim(AConnId) = '') or (Trim(ATableName) = '') then
+    Exit;
+
+  EnterCriticalSection(FLock);
+  try
+    if (FDb = nil) and (not Open) then
+      Exit;
+
+    Count := 0;
+    Cap := 0;
+    Stmt := PrepareStmt(SQL_LIST);
+    try
+      BindText(Stmt, 1, Trim(AConnId));
+      BindText(Stmt, 2, Trim(ASchemaName));
+      BindText(Stmt, 3, Trim(ATableName));
+      while sqlite3_step(Stmt) = SQLITE_ROW do
+      begin
+        if Count >= Cap then
+        begin
+          if Cap = 0 then Cap := 8 else Cap := Cap * 2;
+          SetLength(Result, Cap);
+        end;
+        Result[Count] := ReadFilterPresetFromStmt(Stmt);
+        Inc(Count);
+      end;
+      SetLength(Result, Count);
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+  finally
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
+procedure TWorkspaceStore.TouchTableFilterPresetLastUsed(APresetId: Int64);
+const
+  SQL_TOUCH =
+    'UPDATE table_filter_presets SET last_used_at = datetime(''now'',''localtime'') WHERE id = ?;';
+var
+  Stmt: PSQLite3Stmt;
+begin
+  if APresetId <= 0 then
+    Exit;
+
+  EnterCriticalSection(FLock);
+  try
+    if (FDb = nil) and (not Open) then
+      Exit;
+
+    Stmt := PrepareStmt(SQL_TOUCH);
+    try
+      sqlite3_bind_int64(Stmt, 1, APresetId);
+      sqlite3_step(Stmt);
+    finally
+      sqlite3_finalize(Stmt);
+    end;
+  finally
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
 finalization
   FreeAndNil(GWorkspaceStore);
 
 end.
-

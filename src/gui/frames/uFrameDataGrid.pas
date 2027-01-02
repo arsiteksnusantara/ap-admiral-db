@@ -7,61 +7,96 @@ interface
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, ComCtrls, StdCtrls,
   ExtCtrls, Menus, Clipbrd, LCLType,
-  uAppConfig, uDbTypes, uDbInterfaces, uDrvFactory,
+  uAppConstants, uAppConfig, uDbTypes, uDbInterfaces, uDrvFactory,
+  uWorkspaceStore, uSafetyGuard, uDlgRowEdit,
   uExportCsvWorker, uWin32LightStyle;
 
 type
   TGridQueryRequestEvent = procedure(Sender: TObject; const AWhereClause,
     AOrderByClause: string) of object;
+  TGridDmlRequestEvent = procedure(Sender: TObject; const ASql,
+    AActionLabel: string) of object;
 
   // =========================================================================
   // VIRTUAL DATA GRID BERPERFORMA TINGGI (OWNERDATA LISTVIEW + PAGING + CSV)
-  // Mendukung ratusan ribu baris tanpa alokasi TListItem di RAM
+  // Mendukung Row CRUD (INSERT/UPDATE/DELETE berbasis PK), preset filter
+  // server-side per tabel (WorkspaceStore), serta custom paint NULL & angka
   // =========================================================================
   TFrameDataGrid = class(TFrame)
+    btnAddRow: TButton;
     btnApplyFilter: TButton;
+    btnClearFilter: TButton;
+    btnDeleteRow: TButton;
+    btnDelPreset: TButton;
+    btnEditRow: TButton;
     btnExportCsv: TButton;
     btnFirst: TButton;
     btnLast: TButton;
     btnNext: TButton;
     btnPrev: TButton;
     btnRefresh: TButton;
+    btnSavePreset: TButton;
+    cbFilterPresets: TComboBox;
     dlgSaveCsv: TSaveDialog;
     edtFilter: TEdit;
     lblPageInfo: TLabel;
     lblRowStatus: TLabel;
     lblSelectionStatus: TLabel;
     lvData: TListView;
+    miAddRow: TMenuItem;
     miCopyCell: TMenuItem;
     miCopyInsert: TMenuItem;
     miCopyRow: TMenuItem;
+    miDeleteRow: TMenuItem;
+    miEditRow: TMenuItem;
     miExportCsv: TMenuItem;
     miSep1: TMenuItem;
+    miSepCrud: TMenuItem;
     pmGrid: TPopupMenu;
+    pnlFilterBar: TPanel;
     pnlStatus: TPanel;
     pnlToolbar: TPanel;
+    procedure btnAddRowClick(Sender: TObject);
     procedure btnApplyFilterClick(Sender: TObject);
+    procedure btnClearFilterClick(Sender: TObject);
+    procedure btnDeleteRowClick(Sender: TObject);
+    procedure btnDelPresetClick(Sender: TObject);
+    procedure btnEditRowClick(Sender: TObject);
     procedure btnExportCsvClick(Sender: TObject);
     procedure btnFirstClick(Sender: TObject);
     procedure btnLastClick(Sender: TObject);
     procedure btnNextClick(Sender: TObject);
     procedure btnPrevClick(Sender: TObject);
     procedure btnRefreshClick(Sender: TObject);
+    procedure btnSavePresetClick(Sender: TObject);
+    procedure cbFilterPresetsChange(Sender: TObject);
     procedure edtFilterKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure lvDataColumnClick(Sender: TObject; Column: TListColumn);
+    procedure lvDataCustomDrawItem(Sender: TCustomListView; Item: TListItem;
+      State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure lvDataCustomDrawSubItem(Sender: TCustomListView; Item: TListItem;
+      SubItem: Integer; State: TCustomDrawState; var DefaultDraw: Boolean);
     procedure lvDataData(Sender: TObject; Item: TListItem);
     procedure lvDataDblClick(Sender: TObject);
+    procedure lvDataKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
     procedure lvDataSelectItem(Sender: TObject; Item: TListItem;
       Selected: Boolean);
     procedure miCopyCellClick(Sender: TObject);
     procedure miCopyInsertClick(Sender: TObject);
     procedure miCopyRowClick(Sender: TObject);
+    procedure pmGridPopup(Sender: TObject);
   private
     FResultSet: IDbResultSet;
+    FIsNumericCol: array of Boolean;
+    FConnId: string;
     FEngine: TDbEngineType;
     FSchemaName: string;
     FTableName: string;
+    FTableDef: TTableDef;
+    FPresets: TTableFilterPresetArray;
+    FUpdatingPresets: Boolean;
     FElapsedMs: Double;
     FPageSize: Integer;
     FCurrentPage: Integer;
@@ -69,10 +104,18 @@ type
     FPageOffset: Int64;
     FSortColIdx: Integer;
     FSortDesc: Boolean;
+    FCustomOrderBy: string;
     FThemeApplied: Boolean;
     FExportWorker: TExportCsvWorker;
     FOnQueryRequest: TGridQueryRequestEvent;
     FOnRefreshRequest: TNotifyEvent;
+    FOnExecuteDmlRequest: TGridDmlRequestEvent;
+
+    function CanMutateTable: Boolean; inline;
+    procedure UpdateCrudButtons;
+    procedure ReloadFilterPresets(ASelectPresetId: Int64 = 0);
+    function ExtractRowValues(ARowIdx: Int64): TRowCellValueArray;
+    procedure ShowRowDetailsDialog(ARowIdx: Int64);
 
     procedure RebuildColumns;
     procedure GoToPage(APage: Integer);
@@ -80,7 +123,10 @@ type
     procedure UpdateSelectionStatus;
     procedure UpdateColumnSortCaptions;
     function BuildOrderByClause: string;
+    function GetEffectiveOrderByClause: string;
     function FormatCellDisplay(ARow: Int64; ACol: Integer): string;
+    procedure ApplyCellPaintStyle(ACanvas: TCanvas; ARow: Int64;
+      ACol: Integer; AIsAltRow, AIsSelected, AIsHot: Boolean); inline;
     procedure OnExportProgress(ARowsExported, ABytesWritten: Int64);
     procedure OnExportCompleted(const AResult: TExportCsvResult);
   public
@@ -89,10 +135,15 @@ type
 
     procedure ApplyLightTheme;
     procedure ClearData;
+    procedure SetTableContext(const AConnId: string; const ATableDef: TTableDef);
+    procedure ClearTableContext;
     procedure BindResultSet(const AResultSet: IDbResultSet;
       AElapsedMs: Double = 0.0; AEngine: TDbEngineType = deSQLite;
       const ASchema: string = ''; const ATable: string = '');
     procedure SetFilterText(const AWhere: string);
+    procedure AddNewRow;
+    procedure EditSelectedRow;
+    procedure DeleteSelectedRows;
     procedure CancelActiveExport;
 
     property ResultSet: IDbResultSet read FResultSet;
@@ -101,6 +152,7 @@ type
     property TotalPages: Integer read FTotalPages;
     property OnQueryRequest: TGridQueryRequestEvent read FOnQueryRequest write FOnQueryRequest;
     property OnRefreshRequest: TNotifyEvent read FOnRefreshRequest write FOnRefreshRequest;
+    property OnExecuteDmlRequest: TGridDmlRequestEvent read FOnExecuteDmlRequest write FOnExecuteDmlRequest;
   end;
 
 implementation
@@ -118,9 +170,14 @@ constructor TFrameDataGrid.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   FResultSet := nil;
+  FIsNumericCol := nil;
+  FConnId := '';
   FEngine := deSQLite;
   FSchemaName := '';
   FTableName := '';
+  FTableDef := Default(TTableDef);
+  FPresets := nil;
+  FUpdatingPresets := False;
   FElapsedMs := 0.0;
   FPageSize := AppConfig.Query.DefaultPageSize;
   if FPageSize < 50 then
@@ -130,6 +187,7 @@ begin
   FPageOffset := 0;
   FSortColIdx := -1;
   FSortDesc := False;
+  FCustomOrderBy := '';
   FThemeApplied := False;
   FExportWorker := nil;
 end;
@@ -138,6 +196,8 @@ destructor TFrameDataGrid.Destroy;
 begin
   CancelActiveExport;
   FResultSet := nil;
+  FIsNumericCol := nil;
+  FPresets := nil;
   inherited Destroy;
 end;
 
@@ -161,16 +221,100 @@ begin
   end;
 end;
 
+function TFrameDataGrid.CanMutateTable: Boolean; inline;
+begin
+  Result :=
+    (FTableName <> '') and
+    (not FTableDef.Meta.IsView) and
+    (Length(FTableDef.Columns) > 0) and
+    Assigned(FOnExecuteDmlRequest);
+end;
+
+procedure TFrameDataGrid.UpdateCrudButtons;
+var
+  CanEdit, HasSel: Boolean;
+begin
+  CanEdit := CanMutateTable;
+  HasSel  := (FResultSet <> nil) and (lvData.Selected <> nil);
+
+  btnAddRow.Enabled    := CanEdit;
+  btnEditRow.Enabled   := CanEdit and HasSel and (lvData.SelCount = 1);
+  btnDeleteRow.Enabled := CanEdit and HasSel;
+end;
+
+procedure TFrameDataGrid.ReloadFilterPresets(ASelectPresetId: Int64);
+var
+  I, SelIdx: Integer;
+  CanUsePresets: Boolean;
+begin
+  FUpdatingPresets := True;
+  try
+    cbFilterPresets.Items.Clear;
+    FPresets := nil;
+
+    CanUsePresets := (FConnId <> '') and (FTableName <> '');
+    if not CanUsePresets then
+    begin
+      cbFilterPresets.Items.Add('(Preset Filter...)');
+      cbFilterPresets.ItemIndex := 0;
+      cbFilterPresets.Enabled := False;
+      btnSavePreset.Enabled := False;
+      btnDelPreset.Enabled := False;
+      Exit;
+    end;
+
+    FPresets := WorkspaceStore.ListTableFilterPresets(FConnId, FSchemaName, FTableName);
+    cbFilterPresets.Items.Add('(Preset Filter...)');
+    SelIdx := 0;
+
+    for I := 0 to High(FPresets) do
+    begin
+      cbFilterPresets.Items.Add(FPresets[I].PresetName);
+      if (ASelectPresetId > 0) and (FPresets[I].Id = ASelectPresetId) then
+        SelIdx := I + 1;
+    end;
+
+    cbFilterPresets.ItemIndex := SelIdx;
+    cbFilterPresets.Enabled := Length(FPresets) > 0;
+    btnSavePreset.Enabled := True;
+    btnDelPreset.Enabled := SelIdx > 0;
+  finally
+    FUpdatingPresets := False;
+  end;
+end;
+
+procedure TFrameDataGrid.SetTableContext(const AConnId: string;
+  const ATableDef: TTableDef);
+begin
+  FConnId     := Trim(AConnId);
+  FTableDef   := ATableDef;
+  FSchemaName := Trim(ATableDef.Meta.Schema);
+  FTableName  := Trim(ATableDef.Meta.Name);
+  ReloadFilterPresets;
+  UpdateCrudButtons;
+end;
+
+procedure TFrameDataGrid.ClearTableContext;
+begin
+  FConnId := '';
+  FTableDef := Default(TTableDef);
+  FCustomOrderBy := '';
+  ReloadFilterPresets;
+  UpdateCrudButtons;
+end;
+
 procedure TFrameDataGrid.ClearData;
 begin
   ApplyLightTheme;
   FResultSet := nil;
+  FIsNumericCol := nil;
   FElapsedMs := 0.0;
   FCurrentPage := 0;
   FTotalPages := 0;
   FPageOffset := 0;
   FSortColIdx := -1;
   FSortDesc := False;
+  FCustomOrderBy := '';
 
   lvData.BeginUpdate;
   try
@@ -181,6 +325,7 @@ begin
   end;
 
   UpdatePagingAndStatus;
+  UpdateCrudButtons;
   lblSelectionStatus.Caption := '';
 end;
 
@@ -193,14 +338,29 @@ procedure TFrameDataGrid.BindResultSet(const AResultSet: IDbResultSet;
   AElapsedMs: Double; AEngine: TDbEngineType; const ASchema, ATable: string);
 var
   TotalRows: Int64;
+  TableChanged: Boolean;
 begin
   ApplyLightTheme;
+
+  TableChanged :=
+    (not SameText(FSchemaName, Trim(ASchema))) or
+    (not SameText(FTableName, Trim(ATable)));
 
   FResultSet  := AResultSet;
   FElapsedMs  := AElapsedMs;
   FEngine     := AEngine;
   FSchemaName := Trim(ASchema);
   FTableName  := Trim(ATable);
+
+  if TableChanged then
+  begin
+    FCustomOrderBy := '';
+    FSortColIdx := -1;
+    FSortDesc := False;
+    if (FTableName = '') or (not SameText(FTableDef.Meta.Name, FTableName)) then
+      FTableDef := Default(TTableDef);
+    ReloadFilterPresets;
+  end;
 
   if AppConfig.Query.DefaultPageSize >= 50 then
     FPageSize := AppConfig.Query.DefaultPageSize;
@@ -229,6 +389,7 @@ begin
     GoToPage(1);
   end;
 
+  UpdateCrudButtons;
   lblSelectionStatus.Caption := '';
 end;
 
@@ -237,16 +398,20 @@ var
   ColCount, C, SampleRows, R, MaxChars, CurLen, WidthPx: Integer;
   Col: TListColumn;
   ColName, Val: string;
+  IsNum: Boolean;
 begin
   lvData.BeginUpdate;
   try
     lvData.Items.Count := 0;
     lvData.Columns.Clear;
+    FIsNumericCol := nil;
 
     if FResultSet = nil then
       Exit;
 
     ColCount := FResultSet.GetFieldCount;
+    SetLength(FIsNumericCol, ColCount);
+
     SampleRows := FResultSet.GetRowCount;
     if SampleRows > AUTOSIZE_SAMPLE_MAX then
       SampleRows := AUTOSIZE_SAMPLE_MAX;
@@ -277,10 +442,13 @@ begin
       else if WidthPx > LightStyle.Scale(320) then
         WidthPx := LightStyle.Scale(320);
 
+      IsNum := FResultSet.GetFieldType(C) in [ftInteger, ftBigInt, ftFloat, ftDecimal];
+      FIsNumericCol[C] := IsNum;
+
       Col := lvData.Columns.Add;
       Col.Caption := ColName;
       Col.Width := WidthPx;
-      if FResultSet.GetFieldType(C) in [ftInteger, ftBigInt, ftFloat, ftDecimal] then
+      if IsNum then
         Col.Alignment := taRightJustify
       else
         Col.Alignment := taLeftJustify;
@@ -302,6 +470,7 @@ begin
     FPageOffset := 0;
     lvData.Items.Count := 0;
     UpdatePagingAndStatus;
+    UpdateCrudButtons;
     Exit;
   end;
 
@@ -332,6 +501,7 @@ begin
   lvData.Invalidate;
 
   UpdatePagingAndStatus;
+  UpdateCrudButtons;
   lblSelectionStatus.Caption := '';
 end;
 
@@ -385,6 +555,8 @@ begin
     ])
   else
     lblSelectionStatus.Caption := Format('%d baris dipilih', [SelCnt]);
+
+  UpdateCrudButtons;
 end;
 
 procedure TFrameDataGrid.UpdateColumnSortCaptions;
@@ -430,6 +602,159 @@ begin
     Result := Result + ' ASC';
 end;
 
+function TFrameDataGrid.GetEffectiveOrderByClause: string;
+begin
+  if Trim(FCustomOrderBy) <> '' then
+    Result := Trim(FCustomOrderBy)
+  else
+    Result := BuildOrderByClause;
+end;
+
+function TFrameDataGrid.ExtractRowValues(ARowIdx: Int64): TRowCellValueArray;
+var
+  C, ColCount: Integer;
+begin
+  Result := nil;
+  if (FResultSet = nil) or (ARowIdx < 0) or (ARowIdx >= FResultSet.GetRowCount) then
+    Exit;
+
+  ColCount := FResultSet.GetFieldCount;
+  SetLength(Result, ColCount);
+  for C := 0 to ColCount - 1 do
+  begin
+    Result[C].ColumnName := FResultSet.GetFieldName(C);
+    Result[C].IsNull     := FResultSet.IsNull(ARowIdx, C);
+    if Result[C].IsNull then
+      Result[C].Value := ''
+    else
+      Result[C].Value := FResultSet.GetString(ARowIdx, C);
+  end;
+end;
+
+procedure TFrameDataGrid.ShowRowDetailsDialog(ARowIdx: Int64);
+var
+  C, ColCount: Integer;
+  SB: TStringBuilder;
+begin
+  if (FResultSet = nil) or (ARowIdx < 0) or (ARowIdx >= FResultSet.GetRowCount) then
+    Exit;
+
+  ColCount := FResultSet.GetFieldCount;
+  SB := TStringBuilder.Create(512);
+  try
+    for C := 0 to ColCount - 1 do
+    begin
+      if C > 0 then
+        SB.Append(LineEnding);
+      SB.Append(FResultSet.GetFieldName(C)).Append(': ');
+      if FResultSet.IsNull(ARowIdx, C) then
+        SB.Append(NULL_DISPLAY_TEXT)
+      else
+        SB.Append(FResultSet.GetString(ARowIdx, C));
+    end;
+    ShowMessage(SB.ToString);
+  finally
+    SB.Free;
+  end;
+end;
+
+procedure TFrameDataGrid.AddNewRow;
+var
+  EmptyVals: TRowCellValueArray;
+  Sql: string;
+begin
+  if not CanMutateTable then
+    Exit;
+
+  EmptyVals := nil;
+  if TDlgRowEdit.ExecuteEdit(
+       Self, FEngine, FSchemaName, FTableName, FTableDef,
+       remInsert, EmptyVals, Sql
+     ) then
+  begin
+    FOnExecuteDmlRequest(Self, Sql, 'Insert baris baru');
+  end;
+end;
+
+procedure TFrameDataGrid.EditSelectedRow;
+var
+  RowIdx: Int64;
+  OrigVals: TRowCellValueArray;
+  Sql: string;
+begin
+  if (not CanMutateTable) or (FResultSet = nil) or (lvData.Selected = nil) then
+    Exit;
+
+  RowIdx := FPageOffset + lvData.Selected.Index;
+  if (RowIdx < 0) or (RowIdx >= FResultSet.GetRowCount) then
+    Exit;
+
+  OrigVals := ExtractRowValues(RowIdx);
+  if TDlgRowEdit.ExecuteEdit(
+       Self, FEngine, FSchemaName, FTableName, FTableDef,
+       remEdit, OrigVals, Sql
+     ) then
+  begin
+    FOnExecuteDmlRequest(Self, Sql, 'Update baris');
+  end;
+end;
+
+procedure TFrameDataGrid.DeleteSelectedRows;
+var
+  Item: TListItem;
+  RowIdx: Int64;
+  RowVals: TRowCellValueArray;
+  DelSql: string;
+  SB: TStringBuilder;
+  SelCnt: Integer;
+begin
+  if (not CanMutateTable) or (FResultSet = nil) or (lvData.SelCount <= 0) then
+    Exit;
+
+  SelCnt := lvData.SelCount;
+  if MessageDlg(
+       'Hapus Baris Data',
+       Format('Hapus %d baris terpilih dari tabel "%s"?', [SelCnt, FTableName]),
+       mtConfirmation, [mbYes, mbNo], 0
+     ) <> mrYes then
+    Exit;
+
+  SB := TStringBuilder.Create(256);
+  try
+    Item := lvData.GetNextItem(nil, sdAll, [lisSelected]);
+    while Item <> nil do
+    begin
+      RowIdx := FPageOffset + Item.Index;
+      if (RowIdx >= 0) and (RowIdx < FResultSet.GetRowCount) then
+      begin
+        RowVals := ExtractRowValues(RowIdx);
+        DelSql := TDlgRowEdit.BuildDeleteSql(
+          FEngine, FSchemaName, FTableName, FTableDef, RowVals
+        );
+        if DelSql <> '' then
+        begin
+          if SB.Length > 0 then
+            SB.Append(LineEnding);
+          SB.Append(DelSql);
+        end;
+      end;
+      Item := lvData.GetNextItem(Item, sdAll, [lisSelected]);
+    end;
+
+    DelSql := Trim(SB.ToString);
+  finally
+    SB.Free;
+  end;
+
+  if DelSql = '' then
+  begin
+    MessageDlg('Gagal Membentuk SQL', 'Tidak dapat membentuk pernyataan DELETE untuk baris terpilih.', mtWarning, [mbOK], 0);
+    Exit;
+  end;
+
+  FOnExecuteDmlRequest(Self, DelSql, Format('Hapus %d baris', [SelCnt]));
+end;
+
 function TFrameDataGrid.FormatCellDisplay(ARow: Int64; ACol: Integer): string;
 var
   I, Len: SizeInt;
@@ -455,6 +780,148 @@ begin
   for I := 1 to Len do
     if Result[I] in [#9, #10, #13] then
       Result[I] := ' ';
+end;
+
+procedure TFrameDataGrid.ApplyCellPaintStyle(ACanvas: TCanvas; ARow: Int64;
+  ACol: Integer; AIsAltRow, AIsSelected, AIsHot: Boolean); inline;
+var
+  IsNullCell, IsNumCell: Boolean;
+begin
+  ACanvas.Brush.Style := bsClear;
+
+  IsNullCell := False;
+  IsNumCell  := False;
+  if (FResultSet <> nil) and (ARow >= 0) and (ARow < FResultSet.GetRowCount) and
+     (ACol >= 0) and (ACol < Length(FIsNumericCol)) then
+  begin
+    IsNullCell := FResultSet.IsNull(ARow, ACol);
+    IsNumCell  := FIsNumericCol[ACol];
+  end;
+
+  if IsNullCell then
+  begin
+    if AIsSelected then
+      ACanvas.Font.Color := TColor(CLR_UI_TEXT_MUTED)
+    else
+      ACanvas.Font.Color := TColor(CLR_GRID_NULL);
+    ACanvas.Font.Style := [fsItalic];
+  end
+  else if IsNumCell and (not AIsSelected) then
+  begin
+    ACanvas.Font.Color := TColor(CLR_GRID_NUMBER);
+    ACanvas.Font.Style := [];
+  end
+  else
+  begin
+    ACanvas.Font.Color := TColor(CLR_UI_TEXT);
+    ACanvas.Font.Style := [];
+  end;
+end;
+
+procedure TFrameDataGrid.lvDataCustomDrawItem(Sender: TCustomListView;
+  Item: TListItem; State: TCustomDrawState; var DefaultDraw: Boolean);
+var
+  LV: TListView;
+  RowIdx: Int64;
+  IsSelected, IsHot, IsAltRow: Boolean;
+  RowRect, FullRect, TextR: TRect;
+  C, ColCount, ColW, X, PadX: Integer;
+  TxtStyle: TTextStyle;
+  CellText: string;
+begin
+  DefaultDraw := False;
+  if (Item = nil) or (FResultSet = nil) or (not (Sender is TListView)) then
+    Exit;
+
+  LV := TListView(Sender);
+  RowIdx := FPageOffset + Item.Index;
+  if (RowIdx < 0) or (RowIdx >= FResultSet.GetRowCount) then
+    Exit;
+
+  IsSelected := (cdsSelected in State) or Item.Selected;
+  IsHot      := (cdsHot in State);
+  IsAltRow   := (Item.Index and 1) = 1;
+
+  RowRect  := Item.DisplayRect(drBounds);
+  FullRect := RowRect;
+  if FullRect.Right < LV.ClientWidth then
+    FullRect.Right := LV.ClientWidth;
+
+  // 1. Gambar latar baris penuh (tanpa lewat comctl32 Explorer text-box)
+  LV.Canvas.Brush.Style := bsSolid;
+  if IsSelected then
+    LV.Canvas.Brush.Color := TColor(CLR_UI_SEL_BG)
+  else if IsHot then
+    LV.Canvas.Brush.Color := TColor($00FFF3E5)
+  else if IsAltRow then
+    LV.Canvas.Brush.Color := TColor(CLR_UI_ALT_ROW)
+  else
+    LV.Canvas.Brush.Color := TColor(CLR_UI_SURFACE);
+  LV.Canvas.FillRect(FullRect);
+
+  // Garis pemisah horizontal tipis di bawah baris
+  LV.Canvas.Pen.Style := psSolid;
+  LV.Canvas.Pen.Color := TColor($00EBEBEB);
+  LV.Canvas.MoveTo(FullRect.Left, RowRect.Bottom - 1);
+  LV.Canvas.LineTo(FullRect.Right, RowRect.Bottom - 1);
+
+  // 2. Gambar teks setiap kolom secara transparan
+  TxtStyle := Default(TTextStyle);
+  TxtStyle.Layout      := tlCenter;
+  TxtStyle.SingleLine  := True;
+  TxtStyle.Clipping    := True;
+  TxtStyle.EndEllipsis := True;
+  TxtStyle.Opaque      := False;
+  TxtStyle.SystemFont  := False;
+
+  LV.Canvas.Font.Name := LV.Font.Name;
+  LV.Canvas.Font.Size := LV.Font.Size;
+
+  PadX     := LightStyle.Scale(6);
+  ColCount := LV.Columns.Count;
+  if ColCount > FResultSet.GetFieldCount then
+    ColCount := FResultSet.GetFieldCount;
+
+  X := RowRect.Left;
+  for C := 0 to ColCount - 1 do
+  begin
+    ColW := LV.Columns[C].Width;
+
+    if (X + ColW >= 0) and (X <= LV.ClientWidth) then
+    begin
+      ApplyCellPaintStyle(LV.Canvas, RowIdx, C, IsAltRow, IsSelected, IsHot);
+      TxtStyle.Alignment := LV.Columns[C].Alignment;
+
+      TextR := Rect(X + PadX, RowRect.Top, X + ColW - PadX, RowRect.Bottom - 1);
+      if TextR.Right > TextR.Left then
+      begin
+        CellText := FormatCellDisplay(RowIdx, C);
+        LV.Canvas.TextRect(TextR, TextR.Left, TextR.Top, CellText, TxtStyle);
+      end;
+
+      // Garis pemisah vertikal tipis antar kolom
+      LV.Canvas.Pen.Color := TColor($00EBEBEB);
+      LV.Canvas.MoveTo(X + ColW - 1, RowRect.Top);
+      LV.Canvas.LineTo(X + ColW - 1, RowRect.Bottom);
+    end;
+
+    Inc(X, ColW);
+  end;
+
+  // Garis tepi halus untuk baris terpilih yang sedang fokus
+  if IsSelected and (cdsFocused in State) then
+  begin
+    LV.Canvas.Brush.Style := bsClear;
+    LV.Canvas.Pen.Color   := TColor($00E0A868);
+    LV.Canvas.Rectangle(FullRect.Left, RowRect.Top, FullRect.Right, RowRect.Bottom);
+  end;
+end;
+
+procedure TFrameDataGrid.lvDataCustomDrawSubItem(Sender: TCustomListView;
+  Item: TListItem; SubItem: Integer; State: TCustomDrawState;
+  var DefaultDraw: Boolean);
+begin
+  DefaultDraw := False;
 end;
 
 procedure TFrameDataGrid.lvDataData(Sender: TObject; Item: TListItem);
@@ -489,6 +956,7 @@ begin
   if (FResultSet = nil) or (Column = nil) then
     Exit;
 
+  FCustomOrderBy := '';
   if FSortColIdx = Column.Index then
     FSortDesc := not FSortDesc
   else
@@ -499,14 +967,12 @@ begin
 
   UpdateColumnSortCaptions;
   if Assigned(FOnQueryRequest) then
-    FOnQueryRequest(Self, Trim(edtFilter.Text), BuildOrderByClause);
+    FOnQueryRequest(Self, Trim(edtFilter.Text), GetEffectiveOrderByClause);
 end;
 
 procedure TFrameDataGrid.lvDataDblClick(Sender: TObject);
 var
   RowIdx: Int64;
-  C, ColCount: Integer;
-  SB: TStringBuilder;
 begin
   if (FResultSet = nil) or (lvData.Selected = nil) then
     Exit;
@@ -515,23 +981,61 @@ begin
   if (RowIdx < 0) or (RowIdx >= FResultSet.GetRowCount) then
     Exit;
 
-  ColCount := FResultSet.GetFieldCount;
-  SB := TStringBuilder.Create(512);
-  try
-    for C := 0 to ColCount - 1 do
-    begin
-      if C > 0 then
-        SB.Append(LineEnding);
-      SB.Append(FResultSet.GetFieldName(C)).Append(': ');
-      if FResultSet.IsNull(RowIdx, C) then
-        SB.Append(NULL_DISPLAY_TEXT)
-      else
-        SB.Append(FResultSet.GetString(RowIdx, C));
-    end;
-    ShowMessage(SB.ToString);
-  finally
-    SB.Free;
+  if CanMutateTable then
+    EditSelectedRow
+  else
+    ShowRowDetailsDialog(RowIdx);
+end;
+
+procedure TFrameDataGrid.lvDataKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  if (Key = VK_DELETE) and (Shift = []) and CanMutateTable and (lvData.SelCount > 0) then
+  begin
+    Key := 0;
+    DeleteSelectedRows;
+  end
+  else if (Key = VK_INSERT) and (Shift = []) and CanMutateTable then
+  begin
+    Key := 0;
+    AddNewRow;
+  end
+  else if (Key = VK_F5) and (Shift = []) then
+  begin
+    Key := 0;
+    btnRefreshClick(Sender);
   end;
+end;
+
+procedure TFrameDataGrid.pmGridPopup(Sender: TObject);
+var
+  CanEdit, HasSel: Boolean;
+begin
+  CanEdit := CanMutateTable;
+  HasSel  := (FResultSet <> nil) and (lvData.Selected <> nil);
+
+  miAddRow.Enabled     := CanEdit;
+  miEditRow.Enabled    := CanEdit and HasSel and (lvData.SelCount = 1);
+  miDeleteRow.Enabled  := CanEdit and HasSel;
+  miCopyCell.Enabled   := HasSel;
+  miCopyRow.Enabled    := HasSel;
+  miCopyInsert.Enabled := HasSel;
+  miExportCsv.Enabled  := (FResultSet <> nil) and (FResultSet.GetRowCount > 0);
+end;
+
+procedure TFrameDataGrid.btnAddRowClick(Sender: TObject);
+begin
+  AddNewRow;
+end;
+
+procedure TFrameDataGrid.btnEditRowClick(Sender: TObject);
+begin
+  EditSelectedRow;
+end;
+
+procedure TFrameDataGrid.btnDeleteRowClick(Sender: TObject);
+begin
+  DeleteSelectedRows;
 end;
 
 procedure TFrameDataGrid.btnFirstClick(Sender: TObject);
@@ -565,11 +1069,156 @@ begin
 end;
 
 procedure TFrameDataGrid.btnApplyFilterClick(Sender: TObject);
+var
+  WhereStr, OrderStr, ErrReason: string;
 begin
+  WhereStr := Trim(edtFilter.Text);
+  OrderStr := GetEffectiveOrderByClause;
+
+  if not TSafetyGuard.ValidateFilterClause(WhereStr, FEngine, ErrReason) then
+  begin
+    MessageDlg('Filter Tidak Valid', ErrReason, mtWarning, [mbOK], 0);
+    Exit;
+  end;
+
+  if not TSafetyGuard.ValidateFilterClause(OrderStr, FEngine, ErrReason) then
+  begin
+    MessageDlg('Urutan Tidak Valid', ErrReason, mtWarning, [mbOK], 0);
+    Exit;
+  end;
+
   if Assigned(FOnQueryRequest) then
-    FOnQueryRequest(Self, Trim(edtFilter.Text), BuildOrderByClause)
+    FOnQueryRequest(Self, WhereStr, OrderStr)
   else if Assigned(FOnRefreshRequest) then
     FOnRefreshRequest(Self);
+end;
+
+procedure TFrameDataGrid.btnClearFilterClick(Sender: TObject);
+begin
+  edtFilter.Text := '';
+  FCustomOrderBy := '';
+  FSortColIdx := -1;
+  FSortDesc := False;
+  UpdateColumnSortCaptions;
+
+  FUpdatingPresets := True;
+  try
+    if cbFilterPresets.Items.Count > 0 then
+      cbFilterPresets.ItemIndex := 0;
+    btnDelPreset.Enabled := False;
+  finally
+    FUpdatingPresets := False;
+  end;
+
+  if Assigned(FOnQueryRequest) then
+    FOnQueryRequest(Self, '', '')
+  else if Assigned(FOnRefreshRequest) then
+    FOnRefreshRequest(Self);
+end;
+
+procedure TFrameDataGrid.cbFilterPresetsChange(Sender: TObject);
+var
+  PresetIdx: Integer;
+  Preset: TTableFilterPreset;
+begin
+  if FUpdatingPresets then
+    Exit;
+
+  PresetIdx := cbFilterPresets.ItemIndex - 1;
+  btnDelPreset.Enabled := (PresetIdx >= 0) and (PresetIdx <= High(FPresets));
+  if not btnDelPreset.Enabled then
+    Exit;
+
+  Preset := FPresets[PresetIdx];
+  edtFilter.Text := Preset.WhereClause;
+  FCustomOrderBy := Trim(Preset.OrderByClause);
+  FSortColIdx := -1;
+  FSortDesc := False;
+  UpdateColumnSortCaptions;
+
+  WorkspaceStore.TouchTableFilterPresetLastUsed(Preset.Id);
+  btnApplyFilterClick(Sender);
+end;
+
+procedure TFrameDataGrid.btnSavePresetClick(Sender: TObject);
+var
+  WhereStr, OrderStr, PresetName, ErrReason: string;
+  Preset: TTableFilterPreset;
+begin
+  if (FConnId = '') or (FTableName = '') then
+    Exit;
+
+  WhereStr := Trim(edtFilter.Text);
+  OrderStr := GetEffectiveOrderByClause;
+
+  if (WhereStr = '') and (OrderStr = '') then
+  begin
+    MessageDlg('Preset Filter', 'Isi kondisi WHERE atau pilih urutan kolom terlebih dahulu.', mtInformation, [mbOK], 0);
+    Exit;
+  end;
+
+  if not TSafetyGuard.ValidateFilterClause(WhereStr, FEngine, ErrReason) then
+  begin
+    MessageDlg('Filter Tidak Valid', ErrReason, mtWarning, [mbOK], 0);
+    Exit;
+  end;
+
+  if not TSafetyGuard.ValidateFilterClause(OrderStr, FEngine, ErrReason) then
+  begin
+    MessageDlg('Urutan Tidak Valid', ErrReason, mtWarning, [mbOK], 0);
+    Exit;
+  end;
+
+  PresetName := '';
+  if (cbFilterPresets.ItemIndex > 0) and (cbFilterPresets.ItemIndex - 1 <= High(FPresets)) then
+    PresetName := FPresets[cbFilterPresets.ItemIndex - 1].PresetName;
+
+  if not InputQuery('Simpan Preset Filter', 'Nama preset untuk tabel ' + FTableName + ':', PresetName) then
+    Exit;
+
+  PresetName := Trim(PresetName);
+  if PresetName = '' then
+    Exit;
+
+  Preset := Default(TTableFilterPreset);
+  Preset.ConnectionId  := FConnId;
+  Preset.SchemaName    := FSchemaName;
+  Preset.TableName     := FTableName;
+  Preset.PresetName    := PresetName;
+  Preset.WhereClause   := WhereStr;
+  Preset.OrderByClause := OrderStr;
+
+  if WorkspaceStore.SaveTableFilterPreset(Preset) then
+  begin
+    ReloadFilterPresets(Preset.Id);
+    lblSelectionStatus.Caption := 'Preset filter "' + PresetName + '" disimpan.';
+  end
+  else
+    MessageDlg('Gagal Menyimpan Preset', WorkspaceStore.LastError, mtError, [mbOK], 0);
+end;
+
+procedure TFrameDataGrid.btnDelPresetClick(Sender: TObject);
+var
+  PresetIdx: Integer;
+  Preset: TTableFilterPreset;
+begin
+  PresetIdx := cbFilterPresets.ItemIndex - 1;
+  if (PresetIdx < 0) or (PresetIdx > High(FPresets)) then
+    Exit;
+
+  Preset := FPresets[PresetIdx];
+  if MessageDlg(
+       'Hapus Preset Filter',
+       Format('Hapus preset "%s"?', [Preset.PresetName]),
+       mtConfirmation, [mbYes, mbNo], 0
+     ) <> mrYes then
+    Exit;
+
+  if WorkspaceStore.DeleteTableFilterPreset(Preset.Id) then
+  begin
+    ReloadFilterPresets;
+    lblSelectionStatus.Caption := 'Preset filter dihapus.';
+  end;
 end;
 
 procedure TFrameDataGrid.btnRefreshClick(Sender: TObject);
@@ -577,7 +1226,7 @@ begin
   if Assigned(FOnRefreshRequest) then
     FOnRefreshRequest(Self)
   else if Assigned(FOnQueryRequest) then
-    FOnQueryRequest(Self, Trim(edtFilter.Text), BuildOrderByClause);
+    FOnQueryRequest(Self, Trim(edtFilter.Text), GetEffectiveOrderByClause);
 end;
 
 procedure TFrameDataGrid.miCopyCellClick(Sender: TObject);

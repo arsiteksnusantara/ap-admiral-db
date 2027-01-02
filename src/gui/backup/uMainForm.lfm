@@ -3,8 +3,8 @@ object MainForm: TMainForm
   Height = 720
   Top = 80
   Width = 1280
-  Caption = 'PasDbStudio - Lightweight Cross-Engine Database Manager'
-  ClientHeight = 700
+  Caption = 'AdmiralDB - Lightweight Cross-Engine Database Manager'
+  ClientHeight = 720
   ClientWidth = 1280
   Color = 16316149
   Font.Color = 2630431
@@ -12,12 +12,12 @@ object MainForm: TMainForm
   Font.Name = 'Segoe UI'
   KeyPreview = True
   Menu = mmMain
+  Position = poScreenCenter
+  LCLVersion = '4.8.0.0'
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnShow = FormShow
-  Position = poScreenCenter
-  LCLVersion = '3.6.0.0'
   object pnlTopBar: TPanel
     Left = 0
     Height = 40
@@ -34,50 +34,62 @@ object MainForm: TMainForm
     object btnNewConn: TButton
       Left = 8
       Height = 26
+      Hint = 'Buat profil koneksi database baru (Ctrl+Shift+N)'
       Top = 7
       Width = 88
       Caption = '+ Koneksi'
-      Hint = 'Buat profil koneksi database baru (Ctrl+Shift+N)'
-      OnClick = miNewConnClick
       ParentShowHint = False
       ShowHint = True
       TabOrder = 0
+      OnClick = miNewConnClick
     end
     object btnNewQuery: TButton
       Left = 100
       Height = 26
+      Hint = 'Buka tab editor kueri SQL baru (Ctrl+N)'
       Top = 7
       Width = 96
       Caption = '+ Kueri Baru'
-      Hint = 'Buka tab editor kueri SQL baru (Ctrl+N)'
-      OnClick = miNewQueryTabClick
       ParentShowHint = False
       ShowHint = True
       TabOrder = 1
+      OnClick = miNewQueryTabClick
     end
     object btnCloseTab: TButton
       Left = 200
       Height = 26
+      Hint = 'Tutup tab kueri aktif (Ctrl+W)'
       Top = 7
       Width = 78
       Caption = 'Tutup Tab'
-      Hint = 'Tutup tab kueri aktif (Ctrl+W)'
-      OnClick = miCloseTabClick
       ParentShowHint = False
       ShowHint = True
       TabOrder = 2
+      OnClick = miCloseTabClick
     end
-    object btnOptions: TButton
-      Left = 286
+    object btnQueryHistory: TButton
+      Left = 282
       Height = 26
+      Hint = 'Buka riwayat kueri SQL (Ctrl+H)'
       Top = 7
-      Width = 86
-      Caption = 'Pengaturan'
-      Hint = 'Buka pengaturan aplikasi'
-      OnClick = miOptionsClick
+      Width = 96
+      Caption = 'Riwayat Kueri'
       ParentShowHint = False
       ShowHint = True
       TabOrder = 3
+      OnClick = miQueryHistoryClick
+    end
+    object btnOptions: TButton
+      Left = 382
+      Height = 26
+      Hint = 'Buka pengaturan aplikasi'
+      Top = 7
+      Width = 86
+      Caption = 'Pengaturan'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 4
+      OnClick = miOptionsClick
     end
     object pnlEnvBadge: TPanel
       Left = 960
@@ -95,7 +107,7 @@ object MainForm: TMainForm
       ParentBackground = False
       ParentColor = False
       ParentFont = False
-      TabOrder = 4
+      TabOrder = 5
     end
   end
   object pnlLeft: TPanel
@@ -146,27 +158,27 @@ object MainForm: TMainForm
     Top = 40
     Width = 690
     Align = alClient
-    OnChange = pcWorkspaceChange
     TabOrder = 2
+    OnChange = pcWorkspaceChange
   end
   object sbMain: TStatusBar
     Left = 0
     Height = 23
     Top = 677
     Width = 1280
-    Panels = <
+    Panels = <    
       item
         Text = 'Siap'
         Width = 360
-      end
+      end    
       item
         Text = 'Koneksi: -'
         Width = 260
-      end
+      end    
       item
         Text = 'Engine: -'
         Width = 220
-      end
+      end    
       item
         Text = 'Workspace OK'
         Width = 160
@@ -240,14 +252,21 @@ object MainForm: TMainForm
         Caption = '&Batalkan Kueri'
         OnClick = miCancelQueryClick
       end
+      object miQuerySep1: TMenuItem
+        Caption = '-'
+      end
+      object miQueryHistory: TMenuItem
+        Caption = '&Riwayat Kueri...'
+        ShortCut = 16456
+        OnClick = miQueryHistoryClick
+      end
     end
     object miHelp: TMenuItem
       Caption = '&Bantuan'
       object miAbout: TMenuItem
-        Caption = '&Tentang Aplikasi...'
+        Caption = '&Tentang AdmiralDB...'
         OnClick = miAboutClick
       end
     end
   end
 end
-

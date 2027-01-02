@@ -1,0 +1,274 @@
+object DlgQueryHistory: TDlgQueryHistory
+  Left = 260
+  Height = 560
+  Top = 120
+  Width = 900
+  BorderIcons = [biSystemMenu, biMaximize]
+  Caption = 'Riwayat Kueri SQL - AdmiralDB'
+  ClientHeight = 560
+  ClientWidth = 900
+  Color = 16316149
+  Constraints.MinHeight = 420
+  Constraints.MinWidth = 680
+  Font.Color = 2630431
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  KeyPreview = True
+  Position = poOwnerFormCenter
+  LCLVersion = '4.8.0.0'
+  OnCreate = FormCreate
+  OnKeyDown = FormKeyDown
+  OnShow = FormShow
+  object pnlTop: TPanel
+    Left = 0
+    Height = 42
+    Top = 0
+    Width = 900
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 42
+    ClientWidth = 900
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object cbConnFilter: TComboBox
+      Left = 10
+      Height = 24
+      Top = 9
+      Width = 190
+      ItemHeight = 16
+      Style = csDropDownList
+      TabOrder = 0
+      OnChange = FilterChanged
+    end
+    object cbStatusFilter: TComboBox
+      Left = 208
+      Height = 24
+      Top = 9
+      Width = 120
+      ItemHeight = 16
+      ItemIndex = 0
+      Items.Strings = (
+        'Semua Status'
+        'Sukses'
+        'Gagal'
+      )
+      Style = csDropDownList
+      TabOrder = 1
+      Text = 'Semua Status'
+      OnChange = FilterChanged
+    end
+    object edtSearch: TEdit
+      Left = 336
+      Height = 24
+      Top = 9
+      Width = 466
+      Anchors = [akTop, akLeft, akRight]
+      TabOrder = 2
+      TextHint = 'Cari teks SQL, nama database, atau pesan error...'
+      OnChange = edtSearchChange
+      OnKeyDown = edtSearchKeyDown
+    end
+    object btnRefresh: TButton
+      Left = 810
+      Height = 24
+      Top = 9
+      Width = 80
+      Anchors = [akTop, akRight]
+      Caption = 'Muat Ulang'
+      TabOrder = 3
+      OnClick = btnRefreshClick
+    end
+  end
+  object lvHistory: TListView
+    Left = 0
+    Height = 327
+    Top = 42
+    Width = 900
+    Align = alClient
+    BorderStyle = bsNone
+    Color = clWhite
+    Columns = <    
+      item
+        Caption = 'Waktu'
+        Width = 140
+      end    
+      item
+        Alignment = taCenter
+        Caption = 'Status'
+        Width = 68
+      end    
+      item
+        Caption = 'Database'
+        Width = 130
+      end    
+      item
+        Alignment = taRightJustify
+        Caption = 'Durasi'
+        Width = 84
+      end    
+      item
+        Alignment = taRightJustify
+        Caption = 'Baris'
+        Width = 72
+      end    
+      item
+        Caption = 'Cuplikan SQL'
+        Width = 385
+      end>
+    Font.Color = 2630431
+    Font.Height = -12
+    Font.Name = 'Segoe UI'
+    GridLines = True
+    HideSelection = False
+    OwnerData = True
+    ParentFont = False
+    ReadOnly = True
+    RowSelect = True
+    TabOrder = 1
+    ViewStyle = vsReport
+    OnCustomDrawSubItem = lvHistoryCustomDrawSubItem
+    OnData = lvHistoryData
+    OnDblClick = lvHistoryDblClick
+    OnKeyDown = lvHistoryKeyDown
+    OnSelectItem = lvHistorySelectItem
+  end
+  object splPreview: TSplitter
+    Cursor = crVSplit
+    Left = 0
+    Height = 5
+    Top = 369
+    Width = 900
+    Align = alBottom
+    Color = 14932692
+    ParentColor = False
+    ResizeAnchor = akBottom
+  end
+  object pnlPreview: TPanel
+    Left = 0
+    Height = 142
+    Top = 374
+    Width = 900
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 142
+    ClientWidth = 900
+    Color = 16316149
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 2
+    object lblPreviewInfo: TLabel
+      Left = 10
+      Height = 20
+      Top = 4
+      Width = 880
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = 'Pratinjau SQL (pilih item di atas)'
+      Font.Color = 7760995
+      Font.Height = -11
+      Font.Name = 'Segoe UI'
+      ParentColor = False
+      ParentFont = False
+    end
+    object memSqlPreview: TMemo
+      Left = 10
+      Height = 112
+      Top = 24
+      Width = 880
+      Anchors = [akTop, akLeft, akRight, akBottom]
+      Color = clWhite
+      Font.Color = 2630431
+      Font.Height = -12
+      Font.Name = 'Consolas'
+      ParentFont = False
+      ReadOnly = True
+      ScrollBars = ssAutoBoth
+      TabOrder = 0
+      WordWrap = False
+    end
+  end
+  object pnlBottom: TPanel
+    Left = 0
+    Height = 44
+    Top = 516
+    Width = 900
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 44
+    ClientWidth = 900
+    Color = 16448250
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 3
+    object lblCount: TLabel
+      Left = 10
+      Height = 16
+      Top = 14
+      Width = 240
+      AutoSize = False
+      Caption = '0 entri riwayat'
+      Font.Color = 7760995
+      Font.Height = -11
+      Font.Name = 'Segoe UI'
+      ParentColor = False
+      ParentFont = False
+    end
+    object btnDeleteItem: TButton
+      Left = 266
+      Height = 26
+      Top = 9
+      Width = 96
+      Anchors = [akTop, akRight]
+      Caption = 'Hapus Item'
+      Enabled = False
+      TabOrder = 0
+      OnClick = btnDeleteItemClick
+    end
+    object btnClearAll: TButton
+      Left = 368
+      Height = 26
+      Top = 9
+      Width = 102
+      Anchors = [akTop, akRight]
+      Caption = 'Bersihkan...'
+      TabOrder = 1
+      OnClick = btnClearAllClick
+    end
+    object btnCopySql: TButton
+      Left = 486
+      Height = 26
+      Top = 9
+      Width = 114
+      Anchors = [akTop, akRight]
+      Caption = 'Salin ke Clipboard'
+      Enabled = False
+      TabOrder = 2
+      OnClick = btnCopySqlClick
+    end
+    object btnInsert: TButton
+      Left = 606
+      Height = 26
+      Top = 9
+      Width = 192
+      Anchors = [akTop, akRight]
+      Caption = 'Masukkan ke Editor (Enter)'
+      Default = True
+      Enabled = False
+      TabOrder = 3
+      OnClick = btnInsertClick
+    end
+    object btnClose: TButton
+      Left = 804
+      Height = 26
+      Top = 9
+      Width = 86
+      Anchors = [akTop, akRight]
+      Cancel = True
+      Caption = 'Tutup'
+      ModalResult = 2
+      TabOrder = 4
+    end
+  end
+end

@@ -8,7 +8,7 @@ uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, ComCtrls, StdCtrls,
   ExtCtrls, Menus,
   uAppConstants, uAppConfig, uDbTypes, uDbInterfaces, uWorkspaceStore,
-  uAudioManager, uWin32LightStyle, uDlgOptions,
+  uAudioManager, uWin32LightStyle, uDlgOptions, uDlgQueryHistory,
   uFrameObjExplorer, uFrameObjInfo, uFrameQueryTab;
 
 type
@@ -20,6 +20,7 @@ type
     btnNewConn: TButton;
     btnNewQuery: TButton;
     btnOptions: TButton;
+    btnQueryHistory: TButton;
     miAbout: TMenuItem;
     miCancelQuery: TMenuItem;
     miCloseTab: TMenuItem;
@@ -32,6 +33,8 @@ type
     miNewQueryTab: TMenuItem;
     miOptions: TMenuItem;
     miQuery: TMenuItem;
+    miQueryHistory: TMenuItem;
+    miQuerySep1: TMenuItem;
     miRunQuery: TMenuItem;
     miRunScript: TMenuItem;
     miToggleExplorer: TMenuItem;
@@ -57,6 +60,7 @@ type
     procedure miNewConnClick(Sender: TObject);
     procedure miNewQueryTabClick(Sender: TObject);
     procedure miOptionsClick(Sender: TObject);
+    procedure miQueryHistoryClick(Sender: TObject);
     procedure miRunQueryClick(Sender: TObject);
     procedure miRunScriptClick(Sender: TObject);
     procedure miToggleExplorerClick(Sender: TObject);
@@ -85,6 +89,9 @@ type
       AKind: TExplorerNodeKind);
     procedure OnExplorerNewQuery(Sender: TObject;
       const AConn: IDbConnection);
+    procedure OnExplorerTableSchemaChanged(Sender: TObject;
+      const AConn: IDbConnection; const ASchema, AObjName: string;
+      AKind: TExplorerNodeKind);
     procedure OnQueryTabStatusChange(Sender: TObject; const AStatusText: string);
   public
   end;
@@ -107,8 +114,10 @@ begin
   // Muat konfigurasi & buka database workspace SQLite
   AppConfig.Load;
   try
-    WorkspaceStore.Open(AppConfig.GetResolvedWorkspaceDbPath);
-    sbMain.Panels[3].Text := 'Workspace OK';
+    if WorkspaceStore.Open then
+      sbMain.Panels[3].Text := 'Workspace OK'
+    else
+      sbMain.Panels[3].Text := 'Workspace Gagal';
   except
     on E: Exception do
     begin
@@ -121,10 +130,11 @@ begin
   FExplorer := TFrameObjExplorer.Create(Self);
   FExplorer.Parent := pnlLeft;
   FExplorer.Align := alClient;
-  FExplorer.OnConnectionChanged := @OnExplorerConnectionChanged;
-  FExplorer.OnObjectSelected    := @OnExplorerObjectSelected;
-  FExplorer.OnBrowseTable       := @OnExplorerBrowseTable;
-  FExplorer.OnNewQuery          := @OnExplorerNewQuery;
+  FExplorer.OnConnectionChanged  := @OnExplorerConnectionChanged;
+  FExplorer.OnObjectSelected     := @OnExplorerObjectSelected;
+  FExplorer.OnBrowseTable        := @OnExplorerBrowseTable;
+  FExplorer.OnNewQuery           := @OnExplorerNewQuery;
+  FExplorer.OnTableSchemaChanged := @OnExplorerTableSchemaChanged;
 
   // Pasang Frame Informasi Objek di sisi kanan
   FObjInfo := TFrameObjInfo.Create(Self);
@@ -266,11 +276,13 @@ end;
 procedure TMainForm.UpdateActiveConnUI(const AConn: IDbConnection);
 var
   Prof: TConnProfile;
+  DbName: string;
 begin
   FActiveConn := AConn;
 
   if (AConn = nil) or (not AConn.IsConnected) then
   begin
+    Caption                := APP_NAME + ' ' + APP_VERSION;
     pnlEnvBadge.Color      := TColor(LightStyle.Palette.HeaderBg);
     pnlEnvBadge.Font.Color := TColor(LightStyle.Palette.TextSecondary);
     pnlEnvBadge.Caption    := 'Tidak ada koneksi aktif';
@@ -279,13 +291,16 @@ begin
     Exit;
   end;
 
-  Prof := AConn.GetProfile;
+  Prof   := AConn.GetProfile;
+  DbName := AConn.GetCurrentDatabase;
+
+  Caption                := Format(APP_TITLE_FMT, [Prof.Name, DbName]);
   pnlEnvBadge.Color      := TColor(LightStyle.GetEnvBgColor(Prof.EnvType));
   pnlEnvBadge.Font.Color := TColor(LightStyle.GetEnvFgColor(Prof.EnvType));
   pnlEnvBadge.Caption    := Format('[%s] %s (%s)', [
     UpperCase(DbEnvToStr(Prof.EnvType)),
     Prof.Name,
-    AConn.GetCurrentDatabase
+    DbName
   ]);
 
   sbMain.Panels[1].Text := 'Koneksi: ' + Prof.Name;
@@ -355,6 +370,48 @@ begin
   CreateQueryTab(AConn);
 end;
 
+procedure TMainForm.OnExplorerTableSchemaChanged(Sender: TObject;
+  const AConn: IDbConnection; const ASchema, AObjName: string;
+  AKind: TExplorerNodeKind);
+var
+  I: Integer;
+  Tab: TFrameQueryTab;
+  ConnId: string;
+begin
+  if (AConn = nil) or (not AConn.IsConnected) then
+    Exit;
+
+  // Perbarui panel Object Inspector jika tabel masih ada (atau bersihkan bila baru di-DROP)
+  try
+    if Trim(AObjName) <> '' then
+      FObjInfo.ShowObject(AConn, ASchema, AObjName)
+    else
+      FObjInfo.ShowConnectionInfo(AConn);
+  except
+    FObjInfo.ClearInfo;
+  end;
+
+  // Sinkronkan tab kueri yang sedang membuka tabel terkait agar konteks CRUD ikut terbarui
+  ConnId := AConn.GetProfile.Id;
+  for I := 0 to pcWorkspace.PageCount - 1 do
+  begin
+    if (pcWorkspace.Pages[I].ControlCount > 0) and
+       (pcWorkspace.Pages[I].Controls[0] is TFrameQueryTab) then
+    begin
+      Tab := TFrameQueryTab(pcWorkspace.Pages[I].Controls[0]);
+      if (Tab.Connection <> nil) and
+         SameText(Tab.Connection.GetProfile.Id, ConnId) and
+         SameText(Tab.BrowseSchema, ASchema) and
+         SameText(Tab.BrowseTableName, AObjName) then
+      begin
+        Tab.RefreshTableContext(True);
+      end;
+    end;
+  end;
+
+  UpdateStatusText('Struktur tabel diperbarui: ' + AObjName);
+end;
+
 procedure TMainForm.OnQueryTabStatusChange(Sender: TObject;
   const AStatusText: string);
 begin
@@ -411,6 +468,35 @@ begin
   end;
 end;
 
+procedure TMainForm.miQueryHistoryClick(Sender: TObject);
+var
+  Tab: TFrameQueryTab;
+  Conn: IDbConnection;
+  ConnId, SelectedSql: string;
+begin
+  Tab := GetActiveQueryTab;
+  if Tab <> nil then
+  begin
+    Tab.OpenQueryHistory;
+    Exit;
+  end;
+
+  Conn := FExplorer.GetSelectedConnection;
+  if Conn = nil then
+    Conn := FActiveConn;
+
+  if Conn <> nil then
+    ConnId := Conn.GetProfile.Id
+  else
+    ConnId := '';
+
+  if TDlgQueryHistory.ExecuteSelectSql(Self, ConnId, SelectedSql) then
+  begin
+    Tab := CreateQueryTab(Conn);
+    Tab.SetSqlText(SelectedSql, False);
+  end;
+end;
+
 procedure TMainForm.miToggleExplorerClick(Sender: TObject);
 begin
   pnlLeft.Visible := miToggleExplorer.Checked;
@@ -455,11 +541,12 @@ begin
   MessageDlg(
     'Tentang ' + APP_NAME,
     Format('%s %s' + LineEnding +
-      'Lightweight Cross-Engine Database Manager (Pure FPC / Win64)' + LineEnding +
-      'Engine: SQLite, MySQL, MariaDB, PostgreSQL', [APP_NAME, APP_VERSION]),
+      '%s (Pure FPC / Win64)' + LineEnding +
+      'Engine: SQLite, MySQL, MariaDB, PostgreSQL', [
+        APP_NAME, APP_VERSION, APP_TAGLINE
+      ]),
     mtInformation, [mbOK], 0
   );
 end;
 
 end.
-

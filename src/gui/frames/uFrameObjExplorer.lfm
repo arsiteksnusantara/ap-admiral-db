@@ -149,9 +149,28 @@ object FrameObjExplorer: TFrameObjExplorer
       Caption = 'Lihat Data (SELECT *)'
       OnClick = miBrowseDataClick
     end
+    object miNewTable: TMenuItem
+      Caption = 'Buat Tabel Baru...'
+      OnClick = miNewTableClick
+    end
+    object miDesignTable: TMenuItem
+      Caption = 'Desain Tabel (ALTER)...'
+      OnClick = miDesignTableClick
+    end
+    object miDropTable: TMenuItem
+      Caption = 'Hapus Tabel (DROP)...'
+      OnClick = miDropTableClick
+    end
+    object miSepTable: TMenuItem
+      Caption = '-'
+    end
     object miNewQuery: TMenuItem
       Caption = 'Tab Kueri Baru'
       OnClick = miNewQueryClick
+    end
+    object miVisualQuery: TMenuItem
+      Caption = 'Desain Kueri Visual...'
+      OnClick = miVisualQueryClick
     end
     object miCopyName: TMenuItem
       Caption = 'Salin Nama'

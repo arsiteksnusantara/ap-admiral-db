@@ -8,7 +8,7 @@ uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, ComCtrls, StdCtrls,
   ExtCtrls, Menus,
   uAppConstants, uAppConfig, uDbTypes, uDbInterfaces, uWorkspaceStore,
-  uAudioManager, uWin32LightStyle, uDlgOptions,
+  uAudioManager, uWin32LightStyle, uDlgOptions, uDlgQueryHistory,
   uFrameObjExplorer, uFrameObjInfo, uFrameQueryTab;
 
 type
@@ -20,6 +20,8 @@ type
     btnNewConn: TButton;
     btnNewQuery: TButton;
     btnOptions: TButton;
+    btnQueryHistory: TButton;
+    btnVisualQuery: TButton;
     miAbout: TMenuItem;
     miCancelQuery: TMenuItem;
     miCloseTab: TMenuItem;
@@ -32,11 +34,14 @@ type
     miNewQueryTab: TMenuItem;
     miOptions: TMenuItem;
     miQuery: TMenuItem;
+    miQueryHistory: TMenuItem;
+    miQuerySep1: TMenuItem;
     miRunQuery: TMenuItem;
     miRunScript: TMenuItem;
     miToggleExplorer: TMenuItem;
     miToggleObjInfo: TMenuItem;
     miView: TMenuItem;
+    miVisualQuery: TMenuItem;
     mmMain: TMainMenu;
     pcWorkspace: TPageControl;
     pnlEnvBadge: TPanel;
@@ -57,10 +62,12 @@ type
     procedure miNewConnClick(Sender: TObject);
     procedure miNewQueryTabClick(Sender: TObject);
     procedure miOptionsClick(Sender: TObject);
+    procedure miQueryHistoryClick(Sender: TObject);
     procedure miRunQueryClick(Sender: TObject);
     procedure miRunScriptClick(Sender: TObject);
     procedure miToggleExplorerClick(Sender: TObject);
     procedure miToggleObjInfoClick(Sender: TObject);
+    procedure miVisualQueryClick(Sender: TObject);
     procedure pcWorkspaceChange(Sender: TObject);
   private
     FExplorer: TFrameObjExplorer;
@@ -85,6 +92,12 @@ type
       AKind: TExplorerNodeKind);
     procedure OnExplorerNewQuery(Sender: TObject;
       const AConn: IDbConnection);
+    procedure OnExplorerVisualQuery(Sender: TObject;
+      const AConn: IDbConnection; const ASchema, AObjName: string;
+      AKind: TExplorerNodeKind);
+    procedure OnExplorerTableSchemaChanged(Sender: TObject;
+      const AConn: IDbConnection; const ASchema, AObjName: string;
+      AKind: TExplorerNodeKind);
     procedure OnQueryTabStatusChange(Sender: TObject; const AStatusText: string);
   public
   end;
@@ -123,10 +136,12 @@ begin
   FExplorer := TFrameObjExplorer.Create(Self);
   FExplorer.Parent := pnlLeft;
   FExplorer.Align := alClient;
-  FExplorer.OnConnectionChanged := @OnExplorerConnectionChanged;
-  FExplorer.OnObjectSelected    := @OnExplorerObjectSelected;
-  FExplorer.OnBrowseTable       := @OnExplorerBrowseTable;
-  FExplorer.OnNewQuery          := @OnExplorerNewQuery;
+  FExplorer.OnConnectionChanged  := @OnExplorerConnectionChanged;
+  FExplorer.OnObjectSelected     := @OnExplorerObjectSelected;
+  FExplorer.OnBrowseTable        := @OnExplorerBrowseTable;
+  FExplorer.OnNewQuery           := @OnExplorerNewQuery;
+  FExplorer.OnVisualQuery        := @OnExplorerVisualQuery;
+  FExplorer.OnTableSchemaChanged := @OnExplorerTableSchemaChanged;
 
   // Pasang Frame Informasi Objek di sisi kanan
   FObjInfo := TFrameObjInfo.Create(Self);
@@ -268,11 +283,13 @@ end;
 procedure TMainForm.UpdateActiveConnUI(const AConn: IDbConnection);
 var
   Prof: TConnProfile;
+  DbName: string;
 begin
   FActiveConn := AConn;
 
   if (AConn = nil) or (not AConn.IsConnected) then
   begin
+    Caption                := APP_NAME + ' ' + APP_VERSION;
     pnlEnvBadge.Color      := TColor(LightStyle.Palette.HeaderBg);
     pnlEnvBadge.Font.Color := TColor(LightStyle.Palette.TextSecondary);
     pnlEnvBadge.Caption    := 'Tidak ada koneksi aktif';
@@ -281,13 +298,16 @@ begin
     Exit;
   end;
 
-  Prof := AConn.GetProfile;
+  Prof   := AConn.GetProfile;
+  DbName := AConn.GetCurrentDatabase;
+
+  Caption                := Format(APP_TITLE_FMT, [Prof.Name, DbName]);
   pnlEnvBadge.Color      := TColor(LightStyle.GetEnvBgColor(Prof.EnvType));
   pnlEnvBadge.Font.Color := TColor(LightStyle.GetEnvFgColor(Prof.EnvType));
   pnlEnvBadge.Caption    := Format('[%s] %s (%s)', [
     UpperCase(DbEnvToStr(Prof.EnvType)),
     Prof.Name,
-    AConn.GetCurrentDatabase
+    DbName
   ]);
 
   sbMain.Panels[1].Text := 'Koneksi: ' + Prof.Name;
@@ -357,6 +377,80 @@ begin
   CreateQueryTab(AConn);
 end;
 
+procedure TMainForm.OnExplorerVisualQuery(Sender: TObject;
+  const AConn: IDbConnection; const ASchema, AObjName: string;
+  AKind: TExplorerNodeKind);
+var
+  Tab: TFrameQueryTab;
+  TabTitle: string;
+begin
+  if (AConn = nil) or (not AConn.IsConnected) then
+    Exit;
+
+  Tab := GetActiveQueryTab;
+  if (Tab <> nil) and Tab.VisualMode and
+     (Tab.Connection <> nil) and
+     SameText(Tab.Connection.GetProfile.Id, AConn.GetProfile.Id) then
+  begin
+    if Trim(AObjName) <> '' then
+      Tab.OpenVisualDesignWithTable(ASchema, AObjName);
+    Exit;
+  end;
+
+  if Trim(AObjName) <> '' then
+    TabTitle := 'Visual: ' + Trim(AObjName)
+  else
+    TabTitle := 'Visual ' + IntToStr(FTabCounter + 1);
+
+  Tab := CreateQueryTab(AConn, TabTitle);
+  if Trim(AObjName) <> '' then
+    Tab.OpenVisualDesignWithTable(ASchema, AObjName)
+  else
+    Tab.SetVisualMode(True);
+end;
+
+procedure TMainForm.OnExplorerTableSchemaChanged(Sender: TObject;
+  const AConn: IDbConnection; const ASchema, AObjName: string;
+  AKind: TExplorerNodeKind);
+var
+  I: Integer;
+  Tab: TFrameQueryTab;
+  ConnId: string;
+begin
+  if (AConn = nil) or (not AConn.IsConnected) then
+    Exit;
+
+  // Perbarui panel Object Inspector jika tabel masih ada (atau bersihkan bila baru di-DROP)
+  try
+    if Trim(AObjName) <> '' then
+      FObjInfo.ShowObject(AConn, ASchema, AObjName)
+    else
+      FObjInfo.ShowConnectionInfo(AConn);
+  except
+    FObjInfo.ClearInfo;
+  end;
+
+  // Sinkronkan tab kueri yang sedang membuka tabel terkait agar konteks CRUD ikut terbarui
+  ConnId := AConn.GetProfile.Id;
+  for I := 0 to pcWorkspace.PageCount - 1 do
+  begin
+    if (pcWorkspace.Pages[I].ControlCount > 0) and
+       (pcWorkspace.Pages[I].Controls[0] is TFrameQueryTab) then
+    begin
+      Tab := TFrameQueryTab(pcWorkspace.Pages[I].Controls[0]);
+      if (Tab.Connection <> nil) and
+         SameText(Tab.Connection.GetProfile.Id, ConnId) and
+         SameText(Tab.BrowseSchema, ASchema) and
+         SameText(Tab.BrowseTableName, AObjName) then
+      begin
+        Tab.RefreshTableContext(True);
+      end;
+    end;
+  end;
+
+  UpdateStatusText('Struktur tabel diperbarui: ' + AObjName);
+end;
+
 procedure TMainForm.OnQueryTabStatusChange(Sender: TObject;
   const AStatusText: string);
 begin
@@ -413,6 +507,35 @@ begin
   end;
 end;
 
+procedure TMainForm.miQueryHistoryClick(Sender: TObject);
+var
+  Tab: TFrameQueryTab;
+  Conn: IDbConnection;
+  ConnId, SelectedSql: string;
+begin
+  Tab := GetActiveQueryTab;
+  if Tab <> nil then
+  begin
+    Tab.OpenQueryHistory;
+    Exit;
+  end;
+
+  Conn := FExplorer.GetSelectedConnection;
+  if Conn = nil then
+    Conn := FActiveConn;
+
+  if Conn <> nil then
+    ConnId := Conn.GetProfile.Id
+  else
+    ConnId := '';
+
+  if TDlgQueryHistory.ExecuteSelectSql(Self, ConnId, SelectedSql) then
+  begin
+    Tab := CreateQueryTab(Conn);
+    Tab.SetSqlText(SelectedSql, False);
+  end;
+end;
+
 procedure TMainForm.miToggleExplorerClick(Sender: TObject);
 begin
   pnlLeft.Visible := miToggleExplorer.Checked;
@@ -423,6 +546,26 @@ procedure TMainForm.miToggleObjInfoClick(Sender: TObject);
 begin
   pnlRight.Visible := miToggleObjInfo.Checked;
   splRight.Visible := miToggleObjInfo.Checked;
+end;
+
+procedure TMainForm.miVisualQueryClick(Sender: TObject);
+var
+  Tab: TFrameQueryTab;
+  Conn: IDbConnection;
+begin
+  Tab := GetActiveQueryTab;
+  if Tab <> nil then
+  begin
+    Tab.SetVisualMode(not Tab.VisualMode);
+    Exit;
+  end;
+
+  Conn := FExplorer.GetSelectedConnection;
+  if Conn = nil then
+    Conn := FActiveConn;
+
+  Tab := CreateQueryTab(Conn, 'Visual ' + IntToStr(FTabCounter + 1));
+  Tab.SetVisualMode(True);
 end;
 
 procedure TMainForm.miRunQueryClick(Sender: TObject);
@@ -457,8 +600,10 @@ begin
   MessageDlg(
     'Tentang ' + APP_NAME,
     Format('%s %s' + LineEnding +
-      'Lightweight Cross-Engine Database Manager (Pure FPC / Win64)' + LineEnding +
-      'Engine: SQLite, MySQL, MariaDB, PostgreSQL', [APP_NAME, APP_VERSION]),
+      '%s (Pure FPC / Win64)' + LineEnding +
+      'Engine: SQLite, MySQL, MariaDB, PostgreSQL', [
+        APP_NAME, APP_VERSION, APP_TAGLINE
+      ]),
     mtInformation, [mbOK], 0
   );
 end;

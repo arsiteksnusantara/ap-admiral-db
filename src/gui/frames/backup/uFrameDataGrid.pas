@@ -7,7 +7,7 @@ interface
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, ComCtrls, StdCtrls,
   ExtCtrls, Menus, Clipbrd, LCLType,
-  uAppConfig, uDbTypes, uDbInterfaces, uDrvFactory,
+  uAppConstants, uAppConfig, uDbTypes, uDbInterfaces, uDrvFactory,
   uExportCsvWorker, uWin32LightStyle;
 
 type
@@ -16,7 +16,7 @@ type
 
   // =========================================================================
   // VIRTUAL DATA GRID BERPERFORMA TINGGI (OWNERDATA LISTVIEW + PAGING + CSV)
-  // Mendukung ratusan ribu baris tanpa alokasi TListItem di RAM
+  // Mendukung ratusan ribu baris tanpa alokasi TListItem di RAM + Custom Paint
   // =========================================================================
   TFrameDataGrid = class(TFrame)
     btnApplyFilter: TButton;
@@ -50,6 +50,10 @@ type
     procedure edtFilterKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure lvDataColumnClick(Sender: TObject; Column: TListColumn);
+    procedure lvDataCustomDrawItem(Sender: TCustomListView; Item: TListItem;
+      State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure lvDataCustomDrawSubItem(Sender: TCustomListView; Item: TListItem;
+      SubItem: Integer; State: TCustomDrawState; var DefaultDraw: Boolean);
     procedure lvDataData(Sender: TObject; Item: TListItem);
     procedure lvDataDblClick(Sender: TObject);
     procedure lvDataSelectItem(Sender: TObject; Item: TListItem;
@@ -59,6 +63,7 @@ type
     procedure miCopyRowClick(Sender: TObject);
   private
     FResultSet: IDbResultSet;
+    FIsNumericCol: array of Boolean;
     FEngine: TDbEngineType;
     FSchemaName: string;
     FTableName: string;
@@ -81,6 +86,8 @@ type
     procedure UpdateColumnSortCaptions;
     function BuildOrderByClause: string;
     function FormatCellDisplay(ARow: Int64; ACol: Integer): string;
+    procedure ApplyCellPaintStyle(ACanvas: TCanvas; ARow: Int64;
+          ACol: Integer; AIsAltRow, AIsSelected, AIsHot: Boolean); inline;
     procedure OnExportProgress(ARowsExported, ABytesWritten: Int64);
     procedure OnExportCompleted(const AResult: TExportCsvResult);
   public
@@ -118,6 +125,7 @@ constructor TFrameDataGrid.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   FResultSet := nil;
+  FIsNumericCol := nil;
   FEngine := deSQLite;
   FSchemaName := '';
   FTableName := '';
@@ -138,6 +146,7 @@ destructor TFrameDataGrid.Destroy;
 begin
   CancelActiveExport;
   FResultSet := nil;
+  FIsNumericCol := nil;
   inherited Destroy;
 end;
 
@@ -165,6 +174,7 @@ procedure TFrameDataGrid.ClearData;
 begin
   ApplyLightTheme;
   FResultSet := nil;
+  FIsNumericCol := nil;
   FElapsedMs := 0.0;
   FCurrentPage := 0;
   FTotalPages := 0;
@@ -237,16 +247,20 @@ var
   ColCount, C, SampleRows, R, MaxChars, CurLen, WidthPx: Integer;
   Col: TListColumn;
   ColName, Val: string;
+  IsNum: Boolean;
 begin
   lvData.BeginUpdate;
   try
     lvData.Items.Count := 0;
     lvData.Columns.Clear;
+    FIsNumericCol := nil;
 
     if FResultSet = nil then
       Exit;
 
     ColCount := FResultSet.GetFieldCount;
+    SetLength(FIsNumericCol, ColCount);
+
     SampleRows := FResultSet.GetRowCount;
     if SampleRows > AUTOSIZE_SAMPLE_MAX then
       SampleRows := AUTOSIZE_SAMPLE_MAX;
@@ -277,10 +291,13 @@ begin
       else if WidthPx > LightStyle.Scale(320) then
         WidthPx := LightStyle.Scale(320);
 
+      IsNum := FResultSet.GetFieldType(C) in [ftInteger, ftBigInt, ftFloat, ftDecimal];
+      FIsNumericCol[C] := IsNum;
+
       Col := lvData.Columns.Add;
       Col.Caption := ColName;
       Col.Width := WidthPx;
-      if FResultSet.GetFieldType(C) in [ftInteger, ftBigInt, ftFloat, ftDecimal] then
+      if IsNum then
         Col.Alignment := taRightJustify
       else
         Col.Alignment := taLeftJustify;
@@ -457,6 +474,149 @@ begin
       Result[I] := ' ';
 end;
 
+procedure TFrameDataGrid.ApplyCellPaintStyle(ACanvas: TCanvas; ARow: Int64;
+  ACol: Integer; AIsAltRow, AIsSelected, AIsHot: Boolean); inline;
+var
+  IsNullCell, IsNumCell: Boolean;
+begin
+  ACanvas.Brush.Style := bsClear;
+
+  IsNullCell := False;
+  IsNumCell  := False;
+  if (FResultSet <> nil) and (ARow >= 0) and (ARow < FResultSet.GetRowCount) and
+     (ACol >= 0) and (ACol < Length(FIsNumericCol)) then
+  begin
+    IsNullCell := FResultSet.IsNull(ARow, ACol);
+    IsNumCell  := FIsNumericCol[ACol];
+  end;
+
+  if IsNullCell then
+  begin
+    if AIsSelected then
+      ACanvas.Font.Color := TColor(CLR_UI_TEXT_MUTED)
+    else
+      ACanvas.Font.Color := TColor(CLR_GRID_NULL);
+    ACanvas.Font.Style := [fsItalic];
+  end
+  else if IsNumCell and (not AIsSelected) then
+  begin
+    ACanvas.Font.Color := TColor(CLR_GRID_NUMBER);
+    ACanvas.Font.Style := [];
+  end
+  else
+  begin
+    ACanvas.Font.Color := TColor(CLR_UI_TEXT);
+    ACanvas.Font.Style := [];
+  end;
+end;
+
+procedure TFrameDataGrid.lvDataCustomDrawItem(Sender: TCustomListView;
+  Item: TListItem; State: TCustomDrawState; var DefaultDraw: Boolean);
+var
+  LV: TListView;
+  RowIdx: Int64;
+  IsSelected, IsHot, IsAltRow: Boolean;
+  RowRect, FullRect, TextR: TRect;
+  C, ColCount, ColW, X, PadX: Integer;
+  TxtStyle: TTextStyle;
+  CellText: string;
+begin
+  DefaultDraw := False;
+  if (Item = nil) or (FResultSet = nil) or (not (Sender is TListView)) then
+    Exit;
+
+  LV := TListView(Sender);
+  RowIdx := FPageOffset + Item.Index;
+  if (RowIdx < 0) or (RowIdx >= FResultSet.GetRowCount) then
+    Exit;
+
+  IsSelected := (cdsSelected in State) or Item.Selected;
+  IsHot      := (cdsHot in State);
+  IsAltRow   := (Item.Index and 1) = 1;
+
+  RowRect  := Item.DisplayRect(drBounds);
+  FullRect := RowRect;
+  if FullRect.Right < LV.ClientWidth then
+    FullRect.Right := LV.ClientWidth;
+
+  // 1. Gambar latar baris penuh (tanpa lewat comctl32 Explorer text-box)
+  LV.Canvas.Brush.Style := bsSolid;
+  if IsSelected then
+    LV.Canvas.Brush.Color := TColor(CLR_UI_SEL_BG)
+  else if IsHot then
+    LV.Canvas.Brush.Color := TColor($00FFF3E5) // Hover biru sangat muda (#E5F3FF)
+  else if IsAltRow then
+    LV.Canvas.Brush.Color := TColor(CLR_UI_ALT_ROW)
+  else
+    LV.Canvas.Brush.Color := TColor(CLR_UI_SURFACE);
+  LV.Canvas.FillRect(FullRect);
+
+  // Garis pemisah horizontal tipis di bawah baris
+  LV.Canvas.Pen.Style := psSolid;
+  LV.Canvas.Pen.Color := TColor($00EBEBEB);
+  LV.Canvas.MoveTo(FullRect.Left, RowRect.Bottom - 1);
+  LV.Canvas.LineTo(FullRect.Right, RowRect.Bottom - 1);
+
+  // 2. Gambar teks setiap kolom secara transparan
+  TxtStyle := Default(TTextStyle);
+  TxtStyle.Layout      := tlCenter;
+  TxtStyle.SingleLine  := True;
+  TxtStyle.Clipping    := True;
+  TxtStyle.EndEllipsis := True;
+  TxtStyle.Opaque      := False;
+  TxtStyle.SystemFont  := False;
+
+  LV.Canvas.Font.Name := LV.Font.Name;
+  LV.Canvas.Font.Size := LV.Font.Size;
+
+  PadX     := LightStyle.Scale(6);
+  ColCount := LV.Columns.Count;
+  if ColCount > FResultSet.GetFieldCount then
+    ColCount := FResultSet.GetFieldCount;
+
+  X := RowRect.Left;
+  for C := 0 to ColCount - 1 do
+  begin
+    ColW := LV.Columns[C].Width;
+
+    if (X + ColW >= 0) and (X <= LV.ClientWidth) then
+    begin
+      ApplyCellPaintStyle(LV.Canvas, RowIdx, C, IsAltRow, IsSelected, IsHot);
+      TxtStyle.Alignment := LV.Columns[C].Alignment;
+
+      TextR := Rect(X + PadX, RowRect.Top, X + ColW - PadX, RowRect.Bottom - 1);
+      if TextR.Right > TextR.Left then
+      begin
+        CellText := FormatCellDisplay(RowIdx, C);
+        LV.Canvas.TextRect(TextR, TextR.Left, TextR.Top, CellText, TxtStyle);
+      end;
+
+      // Garis pemisah vertikal tipis antar kolom
+      LV.Canvas.Pen.Color := TColor($00EBEBEB);
+      LV.Canvas.MoveTo(X + ColW - 1, RowRect.Top);
+      LV.Canvas.LineTo(X + ColW - 1, RowRect.Bottom);
+    end;
+
+    Inc(X, ColW);
+  end;
+
+  // Garis tepi halus untuk baris terpilih yang sedang fokus
+  if IsSelected and (cdsFocused in State) then
+  begin
+    LV.Canvas.Brush.Style := bsClear;
+    LV.Canvas.Pen.Color   := TColor($00E0A868); // Biru aksen halus (#68A8E0)
+    LV.Canvas.Rectangle(FullRect.Left, RowRect.Top, FullRect.Right, RowRect.Bottom);
+  end;
+end;
+
+procedure TFrameDataGrid.lvDataCustomDrawSubItem(Sender: TCustomListView;
+  Item: TListItem; SubItem: Integer; State: TCustomDrawState;
+  var DefaultDraw: Boolean);
+begin
+  // Seluruh baris sudah digambar oleh lvDataCustomDrawItem
+  DefaultDraw := False;
+end;
+
 procedure TFrameDataGrid.lvDataData(Sender: TObject; Item: TListItem);
 var
   RowIdx: Int64;
@@ -612,7 +772,7 @@ begin
   SB := TStringBuilder.Create(1024);
   try
     FirstRow := True;
-    Item := lvData.GetNextItem(nil, sdAll, [isSelected]);
+    Item := lvData.GetNextItem(nil, sdAll, [lisSelected]);
     while Item <> nil do
     begin
       RowIdx := FPageOffset + Item.Index;
@@ -630,7 +790,7 @@ begin
             SB.Append(FResultSet.GetString(RowIdx, C));
         end;
       end;
-      Item := lvData.GetNextItem(Item, sdAll, [isSelected]);
+      Item := lvData.GetNextItem(Item, sdAll, [lisSelected]);
     end;
     Clipboard.AsText := SB.ToString;
   finally
@@ -652,7 +812,12 @@ begin
 
   Dialect := TDbDriverFactory.GetDialect(FEngine);
   if FTableName <> '' then
-    TargetRef := Dialect.QuoteQualifiedName(FSchemaName, FTableName)
+  begin
+    if FSchemaName <> '' then
+      TargetRef := Dialect.QuoteIdent(FSchemaName) + '.' + Dialect.QuoteIdent(FTableName)
+    else
+      TargetRef := Dialect.QuoteIdent(FTableName);
+  end
   else
     TargetRef := Dialect.QuoteIdent('table_name');
 
@@ -667,7 +832,7 @@ begin
 
   SB := TStringBuilder.Create(1024);
   try
-    Item := lvData.GetNextItem(nil, sdAll, [isSelected]);
+    Item := lvData.GetNextItem(nil, sdAll, [lisSelected]);
     while Item <> nil do
     begin
       RowIdx := FPageOffset + Item.Index;
@@ -695,7 +860,7 @@ begin
 
         SB.Append(');').Append(LineEnding);
       end;
-      Item := lvData.GetNextItem(Item, sdAll, [isSelected]);
+      Item := lvData.GetNextItem(Item, sdAll, [lisSelected]);
     end;
     Clipboard.AsText := SB.ToString;
   finally
@@ -765,4 +930,3 @@ begin
 end;
 
 end.
-

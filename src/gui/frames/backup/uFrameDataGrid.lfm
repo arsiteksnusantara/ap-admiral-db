@@ -9,6 +9,7 @@ object FrameDataGrid: TFrameDataGrid
   Font.Color = 2630431
   Font.Height = -12
   Font.Name = 'Segoe UI'
+  LCLVersion = '4.8.0.0'
   ParentBackground = False
   ParentColor = False
   ParentFont = False
@@ -31,34 +32,34 @@ object FrameDataGrid: TFrameDataGrid
     object btnFirst: TButton
       Left = 6
       Height = 24
+      Hint = 'Halaman pertama'
       Top = 6
       Width = 28
       Caption = '|<'
       Enabled = False
-      Hint = 'Halaman pertama'
-      OnClick = btnFirstClick
       ParentShowHint = False
       ShowHint = True
       TabOrder = 0
+      OnClick = btnFirstClick
     end
     object btnPrev: TButton
       Left = 36
       Height = 24
+      Hint = 'Halaman sebelumnya'
       Top = 6
       Width = 28
       Caption = '<'
       Enabled = False
-      Hint = 'Halaman sebelumnya'
-      OnClick = btnPrevClick
       ParentShowHint = False
       ShowHint = True
       TabOrder = 1
+      OnClick = btnPrevClick
     end
     object lblPageInfo: TLabel
       Left = 68
       Height = 16
       Top = 10
-      Width = 96
+      Width = 86
       Alignment = taCenter
       AutoSize = False
       Caption = 'Hal 0 / 0'
@@ -69,50 +70,69 @@ object FrameDataGrid: TFrameDataGrid
       ParentFont = False
     end
     object btnNext: TButton
-      Left = 168
+      Left = 158
       Height = 24
+      Hint = 'Halaman berikutnya'
       Top = 6
       Width = 28
       Caption = '>'
       Enabled = False
-      Hint = 'Halaman berikutnya'
-      OnClick = btnNextClick
       ParentShowHint = False
       ShowHint = True
       TabOrder = 2
+      OnClick = btnNextClick
     end
     object btnLast: TButton
-      Left = 198
+      Left = 188
       Height = 24
+      Hint = 'Halaman terakhir'
       Top = 6
       Width = 28
       Caption = '>|'
       Enabled = False
-      Hint = 'Halaman terakhir'
-      OnClick = btnLastClick
       ParentShowHint = False
       ShowHint = True
       TabOrder = 3
+      OnClick = btnLastClick
     end
-    object edtFilter: TEdit
-      Left = 236
+    object btnAddRow: TButton
+      Left = 228
       Height = 24
+      Hint = 'Tambah baris data baru ke tabel aktif (Insert)'
       Top = 6
-      Width = 266
-      Anchors = [akTop, akLeft, akRight]
-      OnKeyDown = edtFilterKeyDown
+      Width = 74
+      Caption = '+ Baris'
+      Enabled = False
+      ParentShowHint = False
+      ShowHint = True
       TabOrder = 4
-      TextHint = 'Filter cepat (kondisi WHERE)...'
+      OnClick = btnAddRowClick
     end
-    object btnApplyFilter: TButton
-      Left = 508
+    object btnEditRow: TButton
+      Left = 306
       Height = 24
+      Hint = 'Edit baris terpilih (klik ganda pada baris)'
       Top = 6
-      Width = 64
-      Anchors = [akTop, akRight]
-      Caption = 'Filter'
-      OnClick = btnApplyFilterClick
+      Width = 58
+      Caption = 'Edit'
+      Enabled = False
+      ParentShowHint = False
+      ShowHint = True
       TabOrder = 5
+      OnClick = btnEditRowClick
+    end
+    object btnDeleteRow: TButton
+      Left = 368
+      Height = 24
+      Hint = 'Hapus baris terpilih (Delete)'
+      Top = 6
+      Width = 62
+      Caption = 'Hapus'
+      Enabled = False
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 6
+      OnClick = btnDeleteRowClick
     end
     object btnRefresh: TButton
       Left = 576
@@ -121,8 +141,8 @@ object FrameDataGrid: TFrameDataGrid
       Width = 82
       Anchors = [akTop, akRight]
       Caption = 'Muat Ulang'
+      TabOrder = 7
       OnClick = btnRefreshClick
-      TabOrder = 6
     end
     object btnExportCsv: TButton
       Left = 662
@@ -132,18 +152,106 @@ object FrameDataGrid: TFrameDataGrid
       Anchors = [akTop, akRight]
       Caption = 'Ekspor CSV...'
       Enabled = False
+      TabOrder = 8
       OnClick = btnExportCsvClick
-      TabOrder = 7
+    end
+  end
+  object pnlFilterBar: TPanel
+    Left = 0
+    Height = 32
+    Top = 36
+    Width = 760
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 32
+    ClientWidth = 760
+    Color = 16250355
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object cbFilterPresets: TComboBox
+      Left = 6
+      Height = 23
+      Hint = 'Pilih preset filter & urutan tersimpan untuk tabel ini'
+      Top = 4
+      Width = 158
+      Enabled = False
+      ItemHeight = 15
+      ParentShowHint = False
+      ShowHint = True
+      Style = csDropDownList
+      TabOrder = 0
+      OnChange = cbFilterPresetsChange
+    end
+    object btnSavePreset: TButton
+      Left = 168
+      Height = 24
+      Hint = 'Simpan kondisi WHERE & ORDER BY saat ini sebagai preset'
+      Top = 4
+      Width = 26
+      Caption = '+'
+      Enabled = False
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 1
+      OnClick = btnSavePresetClick
+    end
+    object btnDelPreset: TButton
+      Left = 196
+      Height = 24
+      Hint = 'Hapus preset filter yang dipilih'
+      Top = 4
+      Width = 26
+      Caption = '×'
+      Enabled = False
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 2
+      OnClick = btnDelPresetClick
+    end
+    object edtFilter: TEdit
+      Left = 228
+      Height = 23
+      Top = 4
+      Width = 392
+      Anchors = [akTop, akLeft, akRight]
+      TabOrder = 3
+      TextHint = 'Filter cepat (kondisi WHERE)...'
+      OnKeyDown = edtFilterKeyDown
+    end
+    object btnApplyFilter: TButton
+      Left = 626
+      Height = 24
+      Top = 4
+      Width = 62
+      Anchors = [akTop, akRight]
+      Caption = 'Filter'
+      TabOrder = 4
+      OnClick = btnApplyFilterClick
+    end
+    object btnClearFilter: TButton
+      Left = 692
+      Height = 24
+      Hint = 'Bersihkan filter WHERE dan urutan kolom'
+      Top = 4
+      Width = 62
+      Anchors = [akTop, akRight]
+      Caption = 'Reset'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 5
+      OnClick = btnClearFilterClick
     end
   end
   object lvData: TListView
     Left = 0
-    Height = 398
-    Top = 36
+    Height = 366
+    Top = 68
     Width = 760
     Align = alClient
     BorderStyle = bsNone
     Color = clWhite
+    Columns = <>
     Font.Color = 2630431
     Font.Height = -12
     Font.Name = 'Consolas'
@@ -155,11 +263,14 @@ object FrameDataGrid: TFrameDataGrid
     PopupMenu = pmGrid
     ReadOnly = True
     RowSelect = True
-    TabOrder = 1
+    TabOrder = 2
     ViewStyle = vsReport
     OnColumnClick = lvDataColumnClick
+    OnCustomDrawItem = lvDataCustomDrawItem
+    OnCustomDrawSubItem = lvDataCustomDrawSubItem
     OnData = lvDataData
     OnDblClick = lvDataDblClick
+    OnKeyDown = lvDataKeyDown
     OnSelectItem = lvDataSelectItem
   end
   object pnlStatus: TPanel
@@ -174,7 +285,7 @@ object FrameDataGrid: TFrameDataGrid
     Color = 16448250
     ParentBackground = False
     ParentColor = False
-    TabOrder = 2
+    TabOrder = 3
     object lblRowStatus: TLabel
       Left = 10
       Height = 16
@@ -196,7 +307,6 @@ object FrameDataGrid: TFrameDataGrid
       Alignment = taRightJustify
       Anchors = [akTop, akLeft, akRight]
       AutoSize = False
-      Caption = ''
       Font.Color = 7760995
       Font.Height = -11
       Font.Name = 'Segoe UI'
@@ -205,8 +315,24 @@ object FrameDataGrid: TFrameDataGrid
     end
   end
   object pmGrid: TPopupMenu
+    OnPopup = pmGridPopup
     Left = 656
     Top = 376
+    object miAddRow: TMenuItem
+      Caption = 'Tambah Baris Baru...'
+      OnClick = btnAddRowClick
+    end
+    object miEditRow: TMenuItem
+      Caption = 'Edit Baris Terpilih...'
+      OnClick = btnEditRowClick
+    end
+    object miDeleteRow: TMenuItem
+      Caption = 'Hapus Baris Terpilih...'
+      OnClick = btnDeleteRowClick
+    end
+    object miSepCrud: TMenuItem
+      Caption = '-'
+    end
     object miCopyCell: TMenuItem
       Caption = 'Salin Nilai Baris Pertama'
       OnClick = miCopyCellClick
@@ -228,10 +354,10 @@ object FrameDataGrid: TFrameDataGrid
     end
   end
   object dlgSaveCsv: TSaveDialog
+    Title = 'Ekspor Hasil ke CSV'
     DefaultExt = '.csv'
     Filter = 'CSV Files (*.csv)|*.csv|Semua File (*.*)|*.*'
     Options = [ofOverwritePrompt, ofEnableSizing, ofViewDetail]
-    Title = 'Ekspor Hasil ke CSV'
     Left = 708
     Top = 376
   end

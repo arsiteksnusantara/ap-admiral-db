@@ -13,10 +13,11 @@ const
   // =========================================================================
   APP_NAME          = 'AdmiralDB';
   APP_VERSION       = '1.0.0-mvp';
+  APP_TAGLINE       = 'Lightweight Cross-Engine Database Manager';
   APP_TITLE_FMT     = 'AdmiralDB - [%s - %s]';
-  APP_URI_SCHEME    = 'AdmiralDB';
+  APP_URI_SCHEME    = 'admiraldb';
   APP_CRED_PREFIX   = 'AdmiralDB:';
-  APP_MUTEX_NAME    = 'Local\AdmiralDBs_Win64_Instance';
+  APP_MUTEX_NAME    = 'Local\AdmiralDB_Win64_Instance';
 
   // =========================================================================
   // 2. STRUKTUR DIREKTORI & FILE KONFIGURASI (RELATIF TERHADAP BIN/)
@@ -76,7 +77,9 @@ const
   DEFAULT_TAB_STRIP_HEIGHT  = 4;
   DEFAULT_AUDIO_VOLUME      = 70;
   MAX_RECENT_CONNECTIONS    = 10;
-
+  MAX_QUERY_HISTORY_ITEMS   = 500;
+  MAX_MULTI_RESULT_TABS     = 16;
+  MAX_AUTOCOMPLETE_ITEMS    = 250;
   // =========================================================================
   // 8. PALET WARNA WIN32 LIGHT KONSERVATIF (FORMAT COLORREF: $00BBGGRR)
   // =========================================================================
@@ -91,6 +94,12 @@ const
   CLR_UI_TEXT       = $001E1E1E; // Teks utama gelap                 (#1E1E1E)
   CLR_UI_TEXT_MUTED = $00666666; // Teks sekunder / nonaktif         (#666666)
   CLR_UI_SEL_BG     = $00F5E3D0; // Sorotan seleksi halus Win32      (#D0E3F5)
+
+  // Warna Custom Paint untuk Data Grid (NULL & Tipe Data)
+  CLR_GRID_NULL     = $00949494; // Abu-abu halus untuk sel (NULL)   (#949494)
+  CLR_GRID_NUMBER   = $00A1470D; // Biru tua untuk nilai numerik     (#0D47A1)
+  CLR_GRID_BOOL     = $00327D2E; // Hijau gelap untuk nilai boolean  (#2E7D32)
+  CLR_GRID_DATE     = $00833B6A; // Ungu halus untuk tanggal/waktu   (#6A3B83)
 
 // Fungsi bantu resolusi path absolut berbasis lokasi executable (bin\)
 function GetAppBaseDir: string; inline;
@@ -132,4 +141,3 @@ begin
 end;
 
 end.
-

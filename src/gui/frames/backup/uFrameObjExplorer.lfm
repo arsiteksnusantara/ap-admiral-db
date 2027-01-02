@@ -9,6 +9,7 @@ object FrameObjExplorer: TFrameObjExplorer
   Font.Color = 2630431
   Font.Height = -12
   Font.Name = 'Segoe UI'
+  LCLVersion = '4.8.0.0'
   ParentBackground = False
   ParentColor = False
   ParentFont = False
@@ -45,42 +46,42 @@ object FrameObjExplorer: TFrameObjExplorer
     object btnNewConn: TButton
       Left = 144
       Height = 24
+      Hint = 'Buat profil koneksi database baru'
       Top = 6
       Width = 62
       Anchors = [akTop, akRight]
       Caption = '+ Baru'
-      Hint = 'Buat profil koneksi database baru'
-      OnClick = btnNewConnClick
       ParentShowHint = False
       ShowHint = True
       TabOrder = 0
+      OnClick = btnNewConnClick
     end
     object btnEditConn: TButton
       Left = 210
       Height = 24
+      Hint = 'Ubah properti koneksi terpilih'
       Top = 6
       Width = 30
       Anchors = [akTop, akRight]
       Caption = '⚙'
       Enabled = False
-      Hint = 'Ubah properti koneksi terpilih'
-      OnClick = btnEditConnClick
       ParentShowHint = False
       ShowHint = True
       TabOrder = 1
+      OnClick = btnEditConnClick
     end
     object btnRefresh: TButton
       Left = 244
       Height = 24
+      Hint = 'Muat ulang cabang terpilih atau daftar koneksi (F5)'
       Top = 6
       Width = 30
       Anchors = [akTop, akRight]
       Caption = '↻'
-      Hint = 'Muat ulang cabang terpilih atau daftar koneksi (F5)'
-      OnClick = btnRefreshClick
       ParentShowHint = False
       ShowHint = True
       TabOrder = 2
+      OnClick = btnRefreshClick
     end
   end
   object pnlFilter: TPanel
@@ -102,9 +103,9 @@ object FrameObjExplorer: TFrameObjExplorer
       Top = 4
       Width = 268
       Anchors = [akTop, akLeft, akRight]
-      OnChange = edtFilterChange
       TabOrder = 0
       TextHint = 'Cari koneksi / tabel / view...'
+      OnChange = edtFilterChange
     end
   end
   object tvExplorer: TTreeView
@@ -113,6 +114,7 @@ object FrameObjExplorer: TFrameObjExplorer
     Top = 68
     Width = 280
     Align = alClient
+    BackgroundColor = 16250355
     BorderStyle = bsNone
     Color = 16250355
     HideSelection = False
@@ -121,13 +123,12 @@ object FrameObjExplorer: TFrameObjExplorer
     ReadOnly = True
     RightClickSelect = True
     RowSelect = True
-    ShowRoot = True
     TabOrder = 2
+    Options = [tvoAutoItemHeight, tvoHotTrack, tvoKeepCollapsedNodes, tvoReadOnly, tvoRightClickSelect, tvoRowSelect, tvoShowButtons, tvoShowLines, tvoShowRoot, tvoToolTips]
     OnDblClick = tvExplorerDblClick
     OnExpanding = tvExplorerExpanding
     OnKeyDown = tvExplorerKeyDown
     OnSelectionChanged = tvExplorerSelectionChanged
-    Options = [tvoAutoItemHeight, tvoHotTrack, tvoKeepCollapsedNodes, tvoReadOnly, tvoRightClickSelect, tvoRowSelect, tvoShowButtons, tvoShowLines, tvoShowRoot, tvoToolTips]
   end
   object pmExplorer: TPopupMenu
     OnPopup = pmExplorerPopup
@@ -148,9 +149,28 @@ object FrameObjExplorer: TFrameObjExplorer
       Caption = 'Lihat Data (SELECT *)'
       OnClick = miBrowseDataClick
     end
+    object miNewTable: TMenuItem
+      Caption = 'Buat Tabel Baru...'
+      OnClick = miNewTableClick
+    end
+    object miDesignTable: TMenuItem
+      Caption = 'Desain Tabel (ALTER)...'
+      OnClick = miDesignTableClick
+    end
+    object miDropTable: TMenuItem
+      Caption = 'Hapus Tabel (DROP)...'
+      OnClick = miDropTableClick
+    end
+    object miSepTable: TMenuItem
+      Caption = '-'
+    end
     object miNewQuery: TMenuItem
       Caption = 'Tab Kueri Baru'
       OnClick = miNewQueryClick
+    end
+    object miVisualQuery: TMenuItem
+      Caption = 'Desain Kueri Visual...'
+      OnClick = miVisualQueryClick
     end
     object miCopyName: TMenuItem
       Caption = 'Salin Nama'
@@ -176,4 +196,3 @@ object FrameObjExplorer: TFrameObjExplorer
     end
   end
 end
-
